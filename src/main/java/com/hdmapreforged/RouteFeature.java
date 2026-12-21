@@ -162,9 +162,6 @@ public final class RouteFeature implements TourPanel.Actions {
     final List<Overlay> overlays = List.of(new GameOverlay(), new MinimapOverlay(), new ItemsOverlay(), hdMinimap);
     /** The Clue Scroll plugin's spots for the clue now and other plugins' world map icons, as the game's map shows them. */
     volatile List<WorldMapPoint> marks = List.of();
-    static final Set<String> CORE_POINTS = Set.of("net.runelite.client.plugins.worldmap.MapPoint",
-        "net.runelite.client.plugins.party.PartyWorldMapPoint");
-    static final String CLUE_POINT = "net.runelite.client.plugins.cluescrolls.ClueScrollWorldMapPoint";
     final WorldMapPointManager worldMapPoints;
 
     volatile ExecutorService searches, background;
@@ -993,12 +990,17 @@ public final class RouteFeature implements TourPanel.Actions {
         // Other plugins' icons (Slayer task spots, Quest Helper) and the Clue Scroll plugin's spot for the clue now:
         // the list is not public, removeIf only reads it here. RuneLite's own World Map and Party icons are left out.
         worldMapPoints.removeIf(point -> {
-            if (CLUE_POINT.equals(point.getClass().getName())) {
-                // The clue's picture as the game's map shows it, with a tooltip saying what it is.
-                found.add(WorldMapPoint.builder().name(point.getName()).worldPoint(point.getWorldPoint())
-                    .image(point.getImage()).imagePoint(point.getImagePoint()).tooltip(t("rfClue")).snapToEdge(true).build());
-            } else if (!CORE_POINTS.contains(point.getClass().getName())) {
-                found.add(point);
+            switch (point.getClass().getName()) {
+                case "net.runelite.client.plugins.worldmap.MapPoint":
+                case "net.runelite.client.plugins.party.PartyWorldMapPoint":
+                    break;
+                case "net.runelite.client.plugins.cluescrolls.ClueScrollWorldMapPoint":
+                    // The clue's picture as the game's map shows it, with a tooltip saying what it is.
+                    found.add(WorldMapPoint.builder().name(point.getName()).worldPoint(point.getWorldPoint())
+                        .image(point.getImage()).imagePoint(point.getImagePoint()).tooltip(t("rfClue")).snapToEdge(true).build());
+                    break;
+                default:
+                    found.add(point);
             }
             return false;
         });

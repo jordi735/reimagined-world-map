@@ -209,7 +209,8 @@ class MapView extends JComponent {
             : toDrawn(map.id, point) != null || maps.drawsGame(map, point));
     }
 
-    WorldPoint gamePoint(WorldPoint drawn) {
+    WorldPoint gamePoint(Point2D world) {
+        var drawn = new WorldPoint((int) floor(world.getX()), (int) floor(world.getY()), plane);
         if (map == null) {
             return drawn;
         }
@@ -293,13 +294,14 @@ class MapView extends JComponent {
             }
 
             public void mouseReleased(MouseEvent e) {
+                var at = e.getPoint();
                 if (e.isPopupTrigger()) {
                     showContextMenu(e);
                 } else if (pressedControl != null) {
                     var target = pressedControl;
                     pressedControl = null;
                     // Checked against the pressed shape: repaints while the mouse is down make new controls.
-                    if (target.shape.contains(e.getPoint()) && e.getButton() == MouseEvent.BUTTON1) {
+                    if (target.shape.contains(at) && e.getButton() == MouseEvent.BUTTON1) {
                         target.action.run();
                     }
                     return;
@@ -308,18 +310,16 @@ class MapView extends JComponent {
                     goBack();
                 } else if (!dragging && pressed != null && e.getButton() == MouseEvent.BUTTON1) {
                     Poi hit;
-                    if (clickCatcher.test(unturn(e.getPoint()), MapView.this)) {
+                    if (clickCatcher.test(unturn(at), MapView.this)) {
                         repaint();
                     } else if (e.isShiftDown() && router != null && config.routeShiftClick()) {
                         // Shift + click: a route at once, to the icon's place (as its card's Route) or the ground.
-                        hit = iconAt(e.getPoint());
-                        var world = toWorld(e.getPoint());
-                        router.accept(hit != null ? hit.location
-                            : gamePoint(new WorldPoint((int) floor(world.getX()), (int) floor(world.getY()), plane)));
+                        hit = iconAt(at);
+                        router.accept(hit != null ? hit.location : gamePoint(toWorld(at)));
                         if (hit != null) {
                             select(hit);
                         }
-                    } else if ((hit = iconAt(e.getPoint())) != null || e.getClickCount() < 2) {
+                    } else if ((hit = iconAt(at)) != null || e.getClickCount() < 2) {
                         var inside = mapBelow(hit);
                         if (inside != null) {
                             // A map link: go in, its card only on a right-click; Back returns.
@@ -328,7 +328,7 @@ class MapView extends JComponent {
                             select(hit);
                         }
                     } else {
-                        zoomAt(1, e.getPoint());
+                        zoomAt(1, at);
                     }
                 }
                 pressed = null;
@@ -337,7 +337,7 @@ class MapView extends JComponent {
                     repaint();
                 }
                 dragging = false;
-                updateHover(e.getPoint());
+                updateHover(at);
             }
 
             public void mouseMoved(MouseEvent e) {
@@ -543,18 +543,13 @@ class MapView extends JComponent {
         }
     }
 
-    void setPlane(int plane) {
-        this.plane = max(0, min(3, plane));
-        repaint();
-    }
-
     /** A floor the user chose: off the character's floor, following would take the view back at their next step. */
-    void choosePlane(int plane) {
-        int chosen = max(0, min(3, plane));
-        if (following && player != null && shown(player).getPlane() != chosen) {
+    void choosePlane(int requested) {
+        plane = max(0, min(3, requested));
+        if (following && player != null && shown(player).getPlane() != plane) {
             setFollowing(false);
         }
-        setPlane(chosen);
+        repaint();
     }
 
     void showMap(BaseMap map, WorldPoint focus, double zoomLevel) {
@@ -568,28 +563,22 @@ class MapView extends JComponent {
     }
 
     void focus(Poi poi) {
-        setFollowing(false);
-        lookAt(poi.map != null && !poi.isOn(map) ? poi.map : null, poi.drawn());
+        lookAt(poi.map, poi.drawn());
         select(poi);
     }
 
     void focus(WorldPoint point) {
-        setFollowing(false);
         var target = mapOf(point);
-        boolean notFull = map == null || map.id != FULL;
-        if (target == null && maps != null && notFull) {
-            // On no map of its own (an instance): the map of everything draws it.
-            target = maps.byId(FULL);
-        }
-        lookAt(target != null && target != map && notFull ? target : null, point);
+        // On no map of its own (an instance): the map of everything draws it.
+        lookAt(target == null && maps != null ? maps.byId(FULL) : target, point);
     }
 
     void lookAt(BaseMap other, WorldPoint game) {
-        if (other != null) {
-            remember(other);
-        } else {
+        setFollowing(false);
+        if (other == null || map != null && map.id == FULL) {
             other = map;
         }
+        remember(other);
         showMap(other, shownOn(other, game), max(targetZoom, 1));
     }
 
@@ -2168,8 +2157,7 @@ class MapView extends JComponent {
             boolean elsewhere = link.map != poi.map || poi.location.getY() >= UNDERGROUND_Y
                 && link.point.getPlane() != poi.location.getPlane()
                 // The game's map links jump within one map too (Keldagrim's tunnel and city).
-                || poi.type == MAP_LINK && (link.point.getPlane() != poi.location.getPlane()
-                    || max(abs(link.point.getX() - poi.location.getX()), abs(link.point.getY() - poi.location.getY())) > 12);
+                || poi.type == MAP_LINK && link.point.distanceTo(poi.location) > 12;
             // Also into the map of everything: it draws the ground no other map shows.
             if (link.map != null && elsewhere && (poi.target == null || link.map == poi.target)) {
                 return link;
@@ -2211,7 +2199,7 @@ class MapView extends JComponent {
             SearchResults.item(menu, 1, "Show my location", this::centerOnPlayer);
         }
         // A route or stop goes to the game's own spot, which the map may draw elsewhere (Dagannoth Kings' lair).
-        var point = gamePoint(new WorldPoint((int) floor(world.getX()), (int) floor(world.getY()), plane));
+        var point = gamePoint(world);
         menu.add(t("mvNearest")).addActionListener(a -> {
             if (listener != null) {
                 listener.nearestRequested(point);
