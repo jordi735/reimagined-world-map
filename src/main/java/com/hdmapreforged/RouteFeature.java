@@ -48,11 +48,9 @@ import net.runelite.api.coords.*;
 import net.runelite.api.events.*;
 import net.runelite.api.gameval.*;
 import net.runelite.api.gameval.InventoryID;
-import net.runelite.api.gameval.InterfaceID.PohJewelleryBox;
+import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.SpriteID;
-import net.runelite.api.widgets.Widget;
-import net.runelite.api.widgets.WidgetItem;
-import net.runelite.api.widgets.WidgetUtil;
+import net.runelite.api.widgets.*;
 import net.runelite.client.callback.*;
 import net.runelite.client.chat.*;
 import net.runelite.client.config.*;
@@ -62,8 +60,7 @@ import net.runelite.client.plugins.*;
 import net.runelite.client.ui.*;
 import net.runelite.client.ui.overlay.*;
 import net.runelite.client.ui.overlay.worldmap.*;
-import net.runelite.client.util.ColorUtil;
-import net.runelite.client.util.Text;
+import net.runelite.client.util.*;
 
 /**
  * "Path to here": our own route search; only shows a way, never walks, clicks or sends anything.
@@ -166,6 +163,12 @@ public final class RouteFeature implements TourPanel.Actions {
     final List<Overlay> overlays = List.of(new GameOverlay(), new MinimapOverlay(), new ItemsOverlay(), hdMinimap);
     /** The Clue Scroll plugin's spots for the clue now and other plugins' world map icons, as the game's map shows them. */
     volatile List<WorldMapPoint> marks = List.of();
+    // Identify our copies by the source class. Other plugins can use the same display names.
+    static final String CLUE_POINT = "net.runelite.client.plugins.cluescrolls.ClueScrollWorldMapPoint",
+        QUEST_POINT = "com.questhelper.tools.QuestHelperWorldMapPoint";
+    /** Known Quest Helper display tiles mapped back to game tiles. Mirrors and collisions are omitted. */
+    static final Map<WorldPoint, WorldPoint> QUEST_TILES = PoiType.rows("data/quest_points.tsv").values().stream()
+        .collect(toMap(row -> worldPoint(parse(row[0])), row -> worldPoint(parse(row[1]))));
     final WorldMapPointManager worldMapPoints;
 
     volatile ExecutorService searches, background;
@@ -774,7 +777,7 @@ public final class RouteFeature implements TourPanel.Actions {
         var walked = beside ? Color.WHITE : PlayerMarker.YELLOW;
         // Its teleports and transports as it told them, and the walks between them as found here on foot.
         for (var walk : spWalks) {
-            shadowed(g, path(p, walk), 2.5f, beside ? new float[]{6f, 5f} : null, walked);
+            shadowed(g, path(p, walk, false), 2.5f, beside ? new float[]{6f, 5f} : null, walked);
         }
         for (var j : spJumps) {
             if (p.shows(j.from) && p.shows(j.to)) {
@@ -868,16 +871,17 @@ public final class RouteFeature implements TourPanel.Actions {
         background = Executors.newSingleThreadExecutor(HdMapReforgedPlugin.threads("Reimagined World Map route extras",
             Thread.MIN_PRIORITY));
         for (var screen : on) {
-            screen.view.addOverlay(this::paintMap);
+            var view = screen.view;
+            view.addOverlay(this::paintMap);
             // The destination's arrow.
-            screen.view.addWidget((g, w, h, bottom, clicks) -> paintDestination(screen.view, g, clicks));
-            screen.view.menus.add(this::contribute);
-            screen.view.markerMenu = menu -> {
-                marker(menu, screen.view, "Clue Scroll", "Center on clue scroll");
-                marker(menu, screen.view, "Quest Helper", "Center on quest objective");
+            view.addWidget((g, w, h, bottom, clicks) -> paintDestination(view, g, clicks));
+            view.menus.add(this::contribute);
+            view.markerMenu = menu -> {
+                marker(menu, view, CLUE_POINT, "Center on clue scroll");
+                marker(menu, view, QUEST_POINT, "Center on quest objective");
             };
             screen.card.setRouter(this::routeTo);
-            screen.view.router = this::routeTo;
+            view.router = this::routeTo;
             screen.setStopAdder(this::addStop);
             // Of these places the map shows the one the planner gets to soonest (with the player's teleports and
             // transport), without starting a route; the nearest as the crow flies when no route can be planned now. The
@@ -1037,26 +1041,38 @@ public final class RouteFeature implements TourPanel.Actions {
         return portal < 0 ? null : worldPoint(portal);
     }
 
-    void tick(WorldPoint location) {
-        ticks++;
+    List<WorldMapPoint> readMarks() {
         var found = new ArrayList<WorldMapPoint>();
         // Other plugins' icons (Slayer task spots, Quest Helper) and the Clue Scroll plugin's spot for the clue now:
         // the list is not public, removeIf only reads it here. RuneLite's own World Map and Party icons are left out.
         worldMapPoints.removeIf(point -> {
-            switch (point.getClass().getName()) {
+            var type = point.getClass().getName();
+            switch (type) {
                 case "net.runelite.client.plugins.worldmap.MapPoint":
                 case "net.runelite.client.plugins.party.PartyWorldMapPoint":
                     break;
-                case "net.runelite.client.plugins.cluescrolls.ClueScrollWorldMapPoint":
-                    // The clue's picture as the game's map shows it, with a tooltip saying what it is.
-                    found.add(WorldMapPoint.builder().name(point.getName()).worldPoint(point.getWorldPoint())
-                        .image(point.getImage()).imagePoint(point.getImagePoint()).tooltip(t("rfClue")).snapToEdge(true).build());
+                case CLUE_POINT:
+                case QUEST_POINT:
+                    // Quest Helper supplies positions for the native map. Our map expects the original game tile.
+                    boolean quest = QUEST_POINT.equals(type);
+                    var at = point.getWorldPoint();
+                    var icon = point.getImage();
+                    found.add(WorldMapPoint.builder().name(type).worldPoint(quest ? QUEST_TILES.getOrDefault(at, at) : at)
+                        .image(icon == null && quest ? PoiIcons.badge("PIN") : icon)
+                        .imagePoint(icon == null ? null : point.getImagePoint())
+                        .tooltip(quest ? point.getName() : t("rfClue")).snapToEdge(true).build());
                     break;
                 default:
                     found.add(point);
             }
             return false;
         });
+        return found;
+    }
+
+    void tick(WorldPoint location) {
+        ticks++;
+        var found = readMarks();
         if (!found.equals(marks)) {
             marks = found;
             repaint();
@@ -1210,7 +1226,7 @@ public final class RouteFeature implements TourPanel.Actions {
     }
 
     static double dotRadius(MapView p) {
-        return max(1.5, pow(2, p.zoom()) * 0.35);
+        return max(1.5, p.scale() * 0.35);
     }
 
     static void eachWalked(Route route, IntConsumer tile) {
@@ -1932,12 +1948,20 @@ public final class RouteFeature implements TourPanel.Actions {
         routeAvoid.clear();
     }
 
-    void marker(JPopupMenu menu, MapView view, String name, String label) {
-        // The step can change while the menu is open.
-        Supplier<WorldPoint> spot = () -> SpBridge.nearest(marks.stream().filter(m -> name.equals(m.getName()))
-            .map(WorldMapPoint::getWorldPoint).filter(Objects::nonNull).collect(toList()), view.near());
-        if (spot.get() != null) {
-            item(menu, label, () -> Optional.ofNullable(spot.get()).ifPresent(view::focus));
+    void marker(JPopupMenu menu, MapView view, String type, String label) {
+        Function<List<WorldMapPoint>, WorldPoint> spot = list -> SpBridge.nearest(list.stream()
+            .filter(m -> type.equals(m.getName())).map(WorldMapPoint::getWorldPoint)
+            .filter(p -> p != null && (view.maps == null || view.mapOf(p) != null))
+            .collect(toList()), view.near());
+        if (spot.apply(marks) != null) {
+            item(menu, label, () -> {
+                // Steps can change between ticks. Logout and plugin stop clear the snapshot immediately.
+                var point = marks.isEmpty() ? null : spot.apply(readMarks());
+                if (point != null) {
+                    view.focus(point);
+                    view.select(null);
+                }
+            });
         }
     }
 
@@ -2760,9 +2784,12 @@ public final class RouteFeature implements TourPanel.Actions {
         for (var mark : marks) {
             var point = mark.getWorldPoint();
             var icon = mark.getImage();
-            if (icon != null && view.shows(point)) {
+            // Quest Helper can point into an instance that the map picker finds outside the region table.
+            if (icon != null && (view.shows(point)
+                || QUEST_POINT.equals(mark.getName()) && view.onThisMap(view.mapOf(point)))) {
                 // Drawn over the map, not turned with it: where the turned map shows the spot.
-                var on = view.asTurned(x(view, pack(point)), y(view, pack(point)));
+                var tile = view.shown(point);
+                var on = view.asTurned(view.screenX(tile), view.screenY(tile));
                 var anchor = mark.getImagePoint();
                 int w = max(1, (int) round(icon.getWidth() * scale)), h = max(1, (int) round(icon.getHeight() * scale));
                 var spot = mark.isSnapToEdge() ? view.edge(on.x, on.y, 18) : on;
@@ -3899,7 +3926,7 @@ public final class RouteFeature implements TourPanel.Actions {
 
         // The game gives the key a colour tag, e.g. "<col=ccccff>5:</col> Burthorpe". Only outline usable buttons.
         Widget boxButton() {
-            for (int id = PohJewelleryBox.DUELING; id <= PohJewelleryBox.GLORY; id++) {
+            for (int id = InterfaceID.PohJewelleryBox.DUELING; id <= InterfaceID.PohJewelleryBox.GLORY; id++) {
                 var group = client.getWidget(id);
                 var rows = group == null || group.isHidden() ? null : group.getChildren();
                 for (var row : rows == null ? new Widget[0] : rows) {
@@ -4172,7 +4199,7 @@ public final class RouteFeature implements TourPanel.Actions {
         static final Color OUTLINE = new Color(0x8c000000, true);
 
         static void paint(Graphics2D g, MapView p, Route route, Color walk, Color jump) {
-            float width = (float) max(2.5, min(6, pow(2, p.zoom()) / 2));
+            float width = (float) max(2.5, min(6, p.scale() / 2));
             Stroke solid = new BasicStroke(width, CAP_ROUND, JOIN_ROUND);
             Stroke dashed = new BasicStroke(max(2f, width - 1), CAP_ROUND, JOIN_ROUND, 1, new float[]{7, 6}, 0);
             Stroke outline = new BasicStroke(width + 2.5f, CAP_ROUND, JOIN_ROUND);
@@ -4230,14 +4257,9 @@ public final class RouteFeature implements TourPanel.Actions {
             }
         }
 
-        /** The points' line where shown, broken where not. */
-        static Path2D path(MapView p, int[] points) {
-            return path(p, points, false);
-        }
-
         /**
-         * The same, {@code inView}: without the pieces wholly past one edge of the view (a long custom route has tens
-         * of thousands, a few of them in view). Not for dashes: their pattern would start again where the view begins.
+         * The points' line where shown. With {@code inView}, skip segments wholly past one edge. Long routes can
+         * have thousands of invisible segments. Keep them for dashed lines so the pattern stays in phase.
          */
         static Path2D path(MapView p, int[] points, boolean inView) {
             var line = new Path2D.Double();
@@ -4307,11 +4329,11 @@ public final class RouteFeature implements TourPanel.Actions {
         }
 
         static double x(MapView p, int node) {
-            return p.screenX(isSea(node) ? Tiles.x(node) : p.shown(worldPoint(node)).getX() + 0.5);
+            return isSea(node) ? p.screenX(Tiles.x(node)) : p.screenX(p.shown(worldPoint(node)));
         }
 
         static double y(MapView p, int node) {
-            return p.screenY(isSea(node) ? Tiles.y(node) : p.shown(worldPoint(node)).getY() + 0.5);
+            return isSea(node) ? p.screenY(Tiles.y(node)) : p.screenY(p.shown(worldPoint(node)));
         }
     }
 }

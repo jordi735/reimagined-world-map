@@ -4,7 +4,7 @@ A world map made from the game's own map, zoomable down to the tile, with every 
 
 ![The world map](images/map.png)
 
-When Clue Scroll or Quest Helper places a marker, right-click anywhere on the map and choose **Center on clue scroll** or **Center on quest objective**. The map favors nearby markers on your floor and leaves your route unchanged.
+When Clue Scroll or Quest Helper marks a location the map can show, right-click anywhere on the map and choose **Center on clue scroll** or **Center on quest objective**. The map favors nearby markers on your floor and leaves your route unchanged.
 
 In **Map** settings, adjust **Scroll zoom speed** for a mouse or trackpad and **Objective size** for quest markers and route arrows. You can hide kingdom, ocean and sea names separately. **Map link colour** and **Map link font size** also apply to *Nearest teleports to here*.
 

@@ -37,3 +37,16 @@ The game and its data are © Jagex Ltd. Our development tools read the OSRS game
 - Downloaded from our map server in its `search.json`, worked out from the wiki's data tables, which the server reads once a week: where NPCs and monsters stand, shops with their wares and stock, monsters' drop tables and the items lying on the ground.
 - In the route data the plugin downloads with a map version (`route.zip`), each naming its wiki pages: `route/sea_areas.tsv` (named seas and their Sailing hazards, from *Category:Seas* and *Sailing hazards*, built by `local-development/tools/build-sea-areas.py`); `route/gates.tsv`, `route/fees.tsv`, `route/one_way.tsv` and `route/links.tsv`, made by hand from wiki pages and the game cache (`data/shortcuts.tsv` leaves out the directions `one_way.tsv` rules out); the Corporeal Beast's lair as the destination of its cave's map link, where the wiki's map draws it (a correction in `tools/map-icons`, so also in `route/map_link_passages.tsv`); and the order of the jewellery box's destinations in route steps (*Ornate jewellery box*, in `route/lists.tsv`).
 - Development data (not published) whose content reaches the plugin in `places.json`: `data/icon_names.tsv` (the Barracuda Trials' icon names) and, in `teleports.tsv`, the quests teleport spells need and the teleport tablets (the wiki's spell and tablet pages). Since 2026-10-03 also the travel the game cache and RuneLite's lists do not give, merged into `teleports.tsv`, `transport_routes.tsv` and `transport_networks.tsv` by `local-development/tools/merge-wiki-travel.py` from the plugin's wiki-era tables (`local-development/tools/wiki-travel`): charter ships, canoes, minecarts, the way back of magic carpets and levers, home and minigame teleports and other items' destinations, fares and the quests and levels of boats and network stops, and a few landing spots and requirements by hand (the wiki's *Minigame Teleport*, *Energy Barrier* and *Primio* pages). The tests' `boss_targets.tsv` lists bosses of the wiki's *Category:Bosses*.
+
+## Quest Helper
+
+The bundled `data/quest_points.tsv` pairs displayed Quest Helper pins with
+their original game coordinates. The [offline generator](src/test/quest-helper/README.md)
+uses step locations, `WorldPointMapper` and `WorldMapPointMapping` from
+[Quest Helper at b7cd9948](https://github.com/Zoinkwiz/quest-helper/tree/b7cd9948b4c8ecadaa6856e5b9df5c089f75bc33).
+It excludes mirrored regions and pins shared by distinct source tiles.
+The plugin does not bundle Quest Helper code.
+
+The JAR includes the BSD 2-Clause license and copyright notices for Zoinkwiz
+and the other Quest Helper contributors in
+[`META-INF/LICENSE-quest-helper`](src/main/resources/META-INF/LICENSE-quest-helper).
