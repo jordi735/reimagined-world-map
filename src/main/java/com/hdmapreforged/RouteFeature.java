@@ -3444,7 +3444,7 @@ public final class RouteFeature implements TourPanel.Actions {
             m.dispose();
             // The game's map icons round the player, at their own size, on whole pixels as the game draws them.
             for (var icon : icons) {
-                var spot = icon.drawn;
+                var spot = icon.location;
                 if (spot.getPlane() != want[2] || abs(spot.getX() - fx) >= 40 || abs(spot.getY() - fy) >= 40) {
                     continue;
                 }

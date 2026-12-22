@@ -10,6 +10,8 @@ import java.awt.image.*;
 import java.util.*;
 import java.util.List;
 import java.util.function.*;
+import java.util.stream.IntStream;
+import net.runelite.api.coords.WorldPoint;
 import com.hdmapreforged.MapData.Icon;
 
 /**
@@ -64,25 +66,34 @@ class IconLayer implements MapView.Overlay, MapView.HitLayer {
         return ICON_PIXELS * max(1, round(wanted / ICON_PIXELS));
     }
 
-    static int region(int x, int y) {
-        return (x >> 6) << 16 | (y >> 6) & 0xffff;
+    static int region(WorldPoint at) {
+        return (at.getX() >> 6) << 16 | (at.getY() >> 6) & 0xffff;
     }
 
-    List<List<Icon>> near(Map<Integer, List<Icon>> grid, MapView p, double left, double top, double right, double bottom) {
+    /** Where the map in view draws it: the map of everything where it is, its own map maybe elsewhere. */
+    static WorldPoint at(Icon icon, MapView p) {
+        return p.map().tiles == icon.map.tiles ? icon.drawn : icon.location;
+    }
+
+    List<Icon> near(Map<Integer, List<Icon>> grid, MapView p, double left, double top, double right, double bottom) {
         double scale = p.screenX(1) - p.screenX(0), x0 = p.screenX(0), y0 = p.screenY(0);
         int minX = (int) floor((left - x0) / scale) - 1, maxX = (int) ceil((right - x0) / scale) + 1;
         int maxY = (int) ceil((y0 - top) / scale) + 1, minY = (int) floor((y0 - bottom) / scale) - 1;
-        var found = new ArrayList<List<Icon>>();
+        var found = new ArrayList<Icon>();
+        IntConsumer add = key -> {
+            for (var icon : grid.getOrDefault(key, List.of())) {
+                if (region(at(icon, p)) == key) {
+                    found.add(icon);
+                }
+            }
+        };
         if ((long) (maxX - minX) * (maxY - minY) > 4_000_000_000L) {
-            found.addAll(grid.values());
+            grid.keySet().forEach(add::accept);
             return found;
         }
         for (int rx = minX >> 6; rx <= maxX >> 6; rx++) {
             for (int ry = minY >> 6; ry <= maxY >> 6; ry++) {
-                var list = grid.get(rx << 16 | ry & 0xffff);
-                if (list != null) {
-                    found.add(list);
-                }
+                add.accept(rx << 16 | ry & 0xffff);
             }
         }
         return found;
@@ -99,8 +110,6 @@ class IconLayer implements MapView.Overlay, MapView.HitLayer {
         for (var icon : icons) {
             // Ours standing on the game's icon for it: the game's is drawn instead, once its sprite is there.
             (icon.own ? cover : made).put(icon.poi, icon);
-            int key = region(icon.drawn.getX(), icon.drawn.getY());
-            grid.computeIfAbsent(key, k -> new ArrayList<>()).add(icon);
             poiIcons.computeIfAbsent(icon.poi, k -> new ArrayList<>(1)).add(icon);
             if (icon.poi.type == FAIRY_RING && icon.kind != null && icon.kind.startsWith("Fairy ring")) {
                 // Ours, not the game's transport arrow: kept, as the game's is read only for elements not had. Only a
@@ -108,8 +117,13 @@ class IconLayer implements MapView.Overlay, MapView.HitLayer {
                 GameIcons.ELEMENT_SPRITES.put(icon.element, GameIcons.FAIRY_RING);
             }
             long spot = (long) icon.drawn.getX() << 32 | (long) icon.drawn.getY() << 2 | icon.drawn.getPlane();
-            if (icon.element >= 0 && spots.add(spot)) {
-                drawnGrid.computeIfAbsent(key, k -> new ArrayList<>()).add(icon);
+            boolean first = icon.element >= 0 && spots.add(spot);
+            // By both its places, as near picks the one of the map in view.
+            for (int key : IntStream.of(region(icon.drawn), region(icon.location)).distinct().toArray()) {
+                grid.computeIfAbsent(key, k -> new ArrayList<>()).add(icon);
+                if (first) {
+                    drawnGrid.computeIfAbsent(key, k -> new ArrayList<>()).add(icon);
+                }
             }
         }
         // A passage of ours chosen (in the search, among a kind's places) rings the game's icon for that way in rather
@@ -146,12 +160,10 @@ class IconLayer implements MapView.Overlay, MapView.HitLayer {
         double r = drawn / 2 + 1 + projection.margin();
         madeNow = 0;
         later = false;
-        for (var list : near(drawnByRegion, projection, -r, -r, projection.width() + r, projection.height() + r)) {
-            for (var icon : list) {
-                double sx = projection.screenX(icon.drawn.getX()), sy = projection.screenY(icon.drawn.getY());
-                if (projection.inView(sx, sy, r + 2) && !last.contains(icon)) {
-                    paintIcon(g, projection, icon, px, drawn);
-                }
+        for (var icon : near(drawnByRegion, projection, -r, -r, projection.width() + r, projection.height() + r)) {
+            var c = center(icon, projection);
+            if (projection.inView(c.getX(), c.getY(), r + 2) && !last.contains(icon)) {
+                paintIcon(g, projection, icon, px, drawn);
             }
         }
         last.forEach(icon -> paintIcon(g, projection, icon, px, drawn));
@@ -273,10 +285,11 @@ class IconLayer implements MapView.Overlay, MapView.HitLayer {
     /** On the map in view and its floor, or on the ground floor's view a floor drawn flat on it. */
     static boolean onView(Icon icon, MapView projection) {
         var map = projection.map();
-        return (map.id == BaseMap.FULL || icon.map == map) && (icon.drawn.getPlane() == projection.plane()
+        var at = at(icon, projection);
+        return (map.id == BaseMap.FULL || icon.map == map) && (at.getPlane() == projection.plane()
                 // Ground floor tiles show the floors above; underground only where the game's map draws a place's
                 // floors flat (Keldagrim's houses), floors on one spot being other places elsewhere.
-                || projection.plane() == 0 && (icon.drawn.getY() < MapView.UNDERGROUND_Y || icon.flat));
+                || projection.plane() == 0 && (at.getY() < MapView.UNDERGROUND_Y || icon.flat));
     }
 
     /** {@link #covers} for a frame, the settings read once. */
@@ -294,7 +307,8 @@ class IconLayer implements MapView.Overlay, MapView.HitLayer {
     static Point2D center(Icon icon, MapView projection) {
         // -1.5 pixels at the tile level's own size.
         double offset = -1.5 * scale(projection.zoom());
-        return new Point2D.Double(projection.screenX(icon.drawn.getX()) + offset, projection.screenY(icon.drawn.getY()) + offset);
+        var at = at(icon, projection);
+        return new Point2D.Double(projection.screenX(at.getX()) + offset, projection.screenY(at.getY()) + offset);
     }
 
     /** The game's sprite drawn for a place: its own icon's, or that of the shown icon standing for ours; else null. */
@@ -317,20 +331,12 @@ class IconLayer implements MapView.Overlay, MapView.HitLayer {
         double reach = drawnSize(projection) / 2 + 1;
         Icon best = null;
         double bestDistance = reach;
-        for (var list : near(byRegion, projection, point.x - reach - 8, point.y - reach - 8,
+        for (var icon : near(byRegion, projection, point.x - reach - 8, point.y - reach - 8,
             point.x + reach + 8, point.y + reach + 8)) {
-            for (var icon : list) {
-                double sx = projection.screenX(icon.drawn.getX()), sy = projection.screenY(icon.drawn.getY());
-                if (abs(sx - point.x) > reach + 4 || abs(sy - point.y) > reach + 4 || !onView(icon, projection) || hidden(icon)
-                    || GameIcons.element(icon.element) == null) {
-                    continue;
-                }
-                var c = center(icon, projection);
-                double d = c.distance(point);
-                if (d <= bestDistance) {
-                    best = icon;
-                    bestDistance = d;
-                }
+            double d = center(icon, projection).distance(point);
+            if (d <= bestDistance && onView(icon, projection) && !hidden(icon) && GameIcons.element(icon.element) != null) {
+                best = icon;
+                bestDistance = d;
             }
         }
         return best;

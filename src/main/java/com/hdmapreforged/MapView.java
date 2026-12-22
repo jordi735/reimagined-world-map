@@ -230,7 +230,7 @@ class MapView extends JComponent {
         // One's house: on the surface map, at its edge.
         return point != null && maps != null && map != null && (HousePlan.contains(point.getX(), point.getY())
             ? map.id == SURFACE || map.id == FULL : map.id == FULL
-            ? maps.find(point.getX(), point.getY()) != null || WorldMapMoves.drawn(point) != null
+            ? maps.find(point.getX(), point.getY()) != null
             : toDrawn(map.id, point) != null || maps.drawsGame(map, point));
     }
 
@@ -241,7 +241,7 @@ class MapView extends JComponent {
         if (HousePlan.contains(drawn.getX() - DRAWN_X + X, drawn.getY() - DRAWN_Y + Y)) {
             return drawn.dx(X - DRAWN_X).dy(Y - DRAWN_Y);
         }
-        var game = map.id == FULL ? fromDrawnAnywhere(drawn) : WorldMapMoves.toWorld(map.id, drawn);
+        var game = WorldMapMoves.toWorld(map.id, drawn);
         // Ground the map draws on another floor than it is walked on (the region table's floor lines): that floor.
         return maps == null ? game : maps.gameFloor(map, game, drawn.getPlane(), ground);
     }
@@ -253,6 +253,7 @@ class MapView extends JComponent {
         return shownOn(map, game);
     }
 
+    /** Where {@code on} draws a game point. The map of everything has no moves: its tiles show all where it is. */
     static WorldPoint shownOn(BaseMap on, WorldPoint game) {
         if (game == null || on == null) {
             return game;
@@ -260,8 +261,7 @@ class MapView extends JComponent {
         if (HousePlan.contains(game.getX(), game.getY())) {
             return game.dx(DRAWN_X - X).dy(DRAWN_Y - Y);
         }
-        var moved = on.id == FULL ? WorldMapMoves.drawn(game) : null;
-        var drawn = moved != null ? moved.point : on.id == FULL ? game : Objects.requireNonNullElse(toDrawn(on.id, game), game);
+        var drawn = Objects.requireNonNullElse(toDrawn(on.id, game), game);
         // Ground the map draws on another floor than it is walked on (the region table's floor lines).
         int floor = on.maps == null ? -1 : on.maps.drawnFloor(on, game);
         return floor < 0 || floor == drawn.getPlane() ? drawn : new WorldPoint(drawn.getX(), drawn.getY(), floor);
@@ -1562,7 +1562,8 @@ class MapView extends JComponent {
                     // place's floors flat (Keldagrim's houses); elsewhere underground, floors on one spot are different
                     // places. Further out they crowd the floor in view.
                     || visible(poi, filter) && (at.getPlane() == plane || targetZoom >= 2 && (at.getY() < UNDERGROUND_Y
-                    || at.getPlane() < floorsDrawnFlat(poi.map.id, at.getX(), at.getY()))))) {
+                    || (map == poi.map || WorldMapMoves.drawn(at) == null)
+                    && at.getPlane() < floorsDrawnFlat(poi.map.id, at.getX(), at.getY()))))) {
                     candidates.add(poi);
                     candidateSet.add(poi);
                 }
