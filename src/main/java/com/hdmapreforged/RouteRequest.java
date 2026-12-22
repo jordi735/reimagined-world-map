@@ -73,6 +73,15 @@ final class RouteRequest {
             && same(edges, other.edges) && same(startEdges, other.startEdges);
     }
 
+    /** The same ways, of which one lacks the same. */
+    boolean sameNeeds(RouteRequest other) {
+        return sameWays(other) && lacks(edges).equals(lacks(other.edges)) && lacks(startEdges).equals(lacks(other.startEdges));
+    }
+
+    static List<String> lacks(List<Edge> edges) {
+        return edges.stream().map(e -> String.valueOf(e.said.lack)).collect(Collectors.toList());
+    }
+
     static boolean same(List<Edge> a, List<Edge> b) {
         return a.size() == b.size() && IntStream.range(0, a.size())
             .allMatch(i -> a.get(i).from == b.get(i).from && a.get(i).to == b.get(i).to);

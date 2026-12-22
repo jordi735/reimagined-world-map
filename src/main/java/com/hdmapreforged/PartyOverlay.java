@@ -71,7 +71,7 @@ class PartyOverlay implements MapView.Overlay {
             return;
         }
         long now = System.currentTimeMillis();
-        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        PoiIcons.interpolate(g, false);
         boolean rising = false;
         // This map's party list (the projection is the map itself): its choice, its hover and its ticker.
         var widget = party.widgets.get(projection);
@@ -181,7 +181,7 @@ class PartyOverlay implements MapView.Overlay {
 
     static void paintMarker(Graphics2D g, MapView projection, Marker marker, WorldPoint at, double x,
         double y, int myWorld, boolean chosen, boolean hover, PartyMembers.Foe foe) {
-        if (x < -40 || y < -40 || x > projection.width() + 40 || y > projection.height() + 40) {
+        if (!projection.inView(x, y, 40)) {
             return;
         }
         boolean otherFloor = at.getPlane() != projection.plane();

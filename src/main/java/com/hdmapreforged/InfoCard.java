@@ -26,7 +26,7 @@ class InfoCard extends Fitted {
     final MapConfig config;
     Poi poi;
     WorldPoint nearestTo;
-    List<Poi> nearest = new ArrayList<>();
+    List<Poi> nearest = List.of();
     int textWidth = MapScreen.FLOATING_TEXT;
     IntFunction<JComponent> route;
     /** The route's steps take milliseconds to build: while the card is hidden they wait, built once it shows. */
@@ -145,17 +145,14 @@ class InfoCard extends Fitted {
         map.select(null);
         poi = null;
         nearestTo = point;
-        nearest = new ArrayList<>(found);
+        nearest = List.copyOf(found);
         refresh();
     }
 
     /** Not while the map animates: building a card with many rows made the map's flight stutter. */
     void refresh() {
         if (!map.animator.isRunning()) {
-            if (waiting != null) {
-                waiting.stop();
-                waiting = null;
-            }
+            stop();
             rebuildNow();
         } else if (waiting == null) {
             // Until then only the name, so the old selection's buttons cannot be used.
@@ -200,6 +197,11 @@ class InfoCard extends Fitted {
         done();
     }
 
+    String shown(Poi place) {
+        var ways = place.members.stream().filter(map::usable).toArray(Poi[]::new);
+        return ways.length == 1 ? ways[0].name : place.name;
+    }
+
     void buildNearest() {
         add(text(t("icNearest"), Color.WHITE, true));
         add(grey(t("t13")));
@@ -207,14 +209,14 @@ class InfoCard extends Fitted {
             add(grey(t("icNone")));
         }
         for (var found : nearest) {
-            JLabel entry = link(found.name + "  (" + found.location.distanceTo2D(nearestTo) + " tiles)", () -> map.focus(found));
+            JLabel entry = link(shown(found) + "  (" + found.location.distanceTo2D(nearestTo) + " tiles)", () -> map.focus(found));
             entry.setIcon(new ImageIcon(map.image(found, 12)));
             add(entry);
         }
     }
 
     void buildDetails() {
-        var title = text(poi.name, Color.WHITE, true);
+        var title = text(shown(poi), Color.WHITE, true);
         title.setIcon(new ImageIcon(map.image(poi, 16)));
         title.setIconTextGap(6);
         add(title);
@@ -263,15 +265,15 @@ class InfoCard extends Fitted {
 
         var members = poi.members();
         if (members.size() > 1) {
-            heading(t("icWays", members.size()));
+            heading(t("icWays", members.stream().filter(map::usable).count()));
             for (var member : members) {
                 addMember(member, "");
             }
         }
         var own = Requirements.describe(poi.needs, itemNames);
-        if (members.size() <= 1 && !own.isEmpty()) {
+        if (members.size() <= 1 && (!own.isEmpty() || !usable(poi.needs))) {
             heading("Requirements");
-            addRequirements(own, "");
+            addRequirements(own, "", poi.needs);
         }
 
         var links = poi.links();
@@ -303,7 +305,7 @@ class InfoCard extends Fitted {
                 // Only what this trip needs beyond the stop's own requirements, listed above.
                 var tripNeeds = Requirements.describe(link.needs, itemNames);
                 tripNeeds.removeIf(line -> ownLines.contains(line.text));
-                addRequirements(tripNeeds, "    ");
+                addRequirements(tripNeeds, "    ", link.needs);
             }
         }
 
@@ -328,7 +330,7 @@ class InfoCard extends Fitted {
             return;
         }
         add(text((usable ? "" : "✗ ") + member.name + kind, usable ? Color.WHITE : MISSING, false));
-        addRequirements(Requirements.describe(member.needs, itemNames), "    ");
+        addRequirements(Requirements.describe(member.needs, itemNames), "    ", member.needs);
     }
 
     void buildWares() {
@@ -369,13 +371,17 @@ class InfoCard extends Fitted {
     /** How a shop's wares are ordered; kept from one shop to the next. */
     String wareSort = "shop";
 
-    void addRequirements(List<Requirements.Line> lines, String indent) {
+    void addRequirements(List<Requirements.Line> lines, String indent, Needs needs) {
         var unlocks = map.unlocks();
         for (var line : lines) {
             Boolean met = unlocks == null ? null : unlocks.met(line);
             var mark = met == null ? "• " : met ? "✓ " : "✗ ";
             var color = met == null ? Color.WHITE : met ? MET : MISSING;
             add(text(indent + mark + line.text, color, false));
+        }
+        var missing = unlocks == null ? null : unlocks.missing(needs);
+        if (missing != null) {
+            add(text(indent + "✗ " + missing, MISSING, false));
         }
     }
 
@@ -435,7 +441,13 @@ class InfoCard extends Fitted {
     }
 
     JLabel link(String text, Runnable action) {
-        return clickable(text(text, LINK, false), action, true);
+        // The nearest list adds a 14-pixel icon and a gap. Leave room even with a vertical scroll bar.
+        int width = nearestTo == null ? textWidth : textWidth - 18;
+        // Swing wraps at spaces. Give lists of names like Molch/Shayzien/Battlefront a break at each separator.
+        if (text.indexOf('/') >= 0) {
+            text = text.replaceAll("(?<=\\p{L})/(?=\\p{L})", " / ");
+        }
+        return clickable(SearchResults.text(text, config.linkColor(), Font.PLAIN, config.linkSize(), width), action, true);
     }
 
     static String escape(String text) {

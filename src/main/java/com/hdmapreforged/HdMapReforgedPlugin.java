@@ -216,7 +216,7 @@ public class HdMapReforgedPlugin extends Plugin {
         keyManager.registerKeyListener(escape);
         keyManager.registerKeyListener(mapKey);
         panel = new MapPanel(() -> fullMap.open(), this::togglePopOut, this::showOnMap, party, fullScreen::placeName);
-        button = NavigationButton.builder().tooltip("Reimagined World Map").icon(PoiIcons.icon(16, "NAVIGATION")).priority(6)
+        button = NavigationButton.builder().tooltip("Reimagined World Map").icon(PoiIcons.badge("NAVIGATION")).priority(6)
             .panel(panel)
             .build();
         sidebar(config.sidebar());
@@ -450,6 +450,8 @@ public class HdMapReforgedPlugin extends Plugin {
         }
         var current = unlocks;
         screens(s -> s.setUnlocks(current));
+        // A scroll can unlock a faster way while the player stands still. Both views share one planner.
+        invokeLater(() -> Optional.ofNullable(route.controller).ifPresent(RouteController::unlocksChanged));
     }
 
     static boolean isWorldMapOption(String option) {
@@ -749,6 +751,14 @@ public class HdMapReforgedPlugin extends Plugin {
                         tiles.downloadAgain();
                     }
                 }
+                break;
+            case "linkColor":
+            case "linkSize":
+                screens(s -> {
+                    if (s.card.poi != null || s.card.nearestTo != null) {
+                        s.card.refresh();
+                    }
+                });
                 break;
             case "followPlayer":
                 screens(s -> s.view.setFollowing(config.followPlayer()));
@@ -1126,7 +1136,7 @@ public class HdMapReforgedPlugin extends Plugin {
             return;
         }
         var w = new JFrame("Reimagined World Map");
-        w.setIconImage(PoiIcons.icon(16, "NAVIGATION"));
+        w.setIconImage(PoiIcons.badge("NAVIGATION"));
         w.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
         screen.layOut();
         w.setContentPane(screen);

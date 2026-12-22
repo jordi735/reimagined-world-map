@@ -22,7 +22,7 @@ class TextSprites {
         int ascent = metrics.getAscent();
         BufferedImage sprite = cache.computeIfAbsent(key, k -> PoiIcons.sprite(metrics.stringWidth(text) + 4,
             metrics.getHeight() + 4, device, sg -> {
-                sg.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+                PoiIcons.smoothText(sg);
                 sg.setFont(font);
                 outlined(sg, text, 2, 2 + ascent, color);
             }));

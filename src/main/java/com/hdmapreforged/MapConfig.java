@@ -10,18 +10,18 @@ public interface MapConfig extends Config {
     String GROUP = "hdmapreforged";
     int MIN_DROP_VALUE = 1000;
 
-    @ConfigSection(name = "Map", description = "How the map looks and behaves; icons: its Icons button",
+    @ConfigSection(name = "Map", description = "Map appearance and controls",
         position = 1)
     String map = "map";
 
-    @ConfigSection(name = "Data and downloads", description = "Downloads and disk cache", position = 4,
+    @ConfigSection(name = "Data and downloads", description = "Map downloads and cache", position = 4,
         closedByDefault = true)
     String data = "data";
 
-    @ConfigSection(name = "Route", description = "Right-click the map, Path to here. Only shows the way", position = 2)
+    @ConfigSection(name = "Route", description = "Right-click the map for directions", position = 2)
     String route = "route";
 
-    @ConfigSection(name = "Own route planner", description = "Only with Route planner: Reimagined World Map", position = 3, closedByDefault = true)
+    @ConfigSection(name = "Own route planner", description = "Applies to Reimagined World Map routes", position = 3, closedByDefault = true)
     String planner = "planner";
 
     @ConfigSection(name = "Party", description = "Party members on the map",
@@ -65,25 +65,25 @@ public interface MapConfig extends Config {
     }
 
     @ConfigItem(keyName = "orbOpensMap", name = "World map orb opens this map", position = -3,
-        description = "Left-click opens this map; right-click World Map opens the game's")
+        description = "Right-click for the built-in World Map")
     default boolean orbOpensMap() {
         return false;
     }
 
     @ConfigItem(keyName = "hideGameMap", name = "Hide the game's map options", position = -2,
-        description = "World map orb: only this map, none of the game's options")
+        description = "Only show this map on the orb")
     default boolean hideGameMap() {
         return false;
     }
 
     @ConfigItem(keyName = "openMapKey", name = "Open map hotkey",
-        description = "Opens and closes the map; Escape closes it too")
+        description = "Toggle the map. Escape also closes it")
     default Keybind openMapKey() {
         return new Keybind(KeyEvent.VK_M, 0);
     }
 
     @ConfigItem(keyName = "mapInWindow", name = "Open map in a window",
-        description = "Hotkey and orb open the map in its own window")
+        description = "Applies to the hotkey and orb")
     default boolean mapInWindow() {
         return false;
     }
@@ -100,49 +100,97 @@ public interface MapConfig extends Config {
     }
 
     @ConfigItem(keyName = "followPlayer", name = "Follow player", position = 0, section = map,
-        description = "Keep your character in view; dragging pauses it")
+        description = "Drag to pause following")
     default boolean followPlayer() {
         return true;
     }
 
     @ConfigItem(keyName = "showLabels", name = "Place names", position = 1, section = map,
-        description = "Names of kingdoms, seas, towns and places")
+        description = "Show all enabled map labels")
     default boolean showLabels() {
         return true;
     }
 
-    @ConfigItem(keyName = "showWilderness", name = "Wilderness levels", position = 2, section = map,
-        description = "Lines every five levels, with the level 20 and 30 limits")
+    @ConfigItem(keyName = "showRegions", name = "Kingdom names", position = 2, section = map,
+        description = "Show regions at low zoom")
+    default boolean showRegions() {
+        return true;
+    }
+
+    @ConfigItem(keyName = "showOceans", name = "Ocean names", position = 3, section = map,
+        description = "Show oceans at low zoom")
+    default boolean showOceans() {
+        return true;
+    }
+
+    @ConfigItem(keyName = "showSeas", name = "Sea names", position = 4, section = map,
+        description = "Show seas at medium zoom")
+    default boolean showSeas() {
+        return true;
+    }
+
+    @Range(min = 10, max = 250)
+    @Units("%")
+    @ConfigItem(keyName = "zoomSpeed", name = "Scroll zoom speed", position = 7, section = map,
+        description = "Wheel and trackpad sensitivity (default 100%)")
+    default int zoomSpeed() {
+        return 100;
+    }
+
+    @Range(min = 50, max = 250)
+    @Units("%")
+    @ConfigItem(keyName = "objectiveSize", name = "Objective size", position = 8, section = map,
+        description = "Route arrows and markers from Quest Helper and other plugins")
+    default int objectiveSize() {
+        return 125;
+    }
+
+    @Range(min = 0, max = 8)
+    @Units(" pt")
+    @ConfigItem(keyName = "linkSize", name = "Map link font size", position = 9, section = map,
+        description = "Extra points for place and teleport links")
+    default int linkSize() {
+        return 1;
+    }
+
+    @ConfigItem(keyName = "linkColor", name = "Map link colour", position = 10, section = map,
+        description = "Colour of place and teleport links")
+    default Color linkColor() {
+        return SearchResults.LINK;
+    }
+
+    @ConfigItem(keyName = "showWilderness", name = "Wilderness levels", position = 5, section = map,
+        description = "Every five levels, highlighting 20 and 30")
     default boolean showWilderness() {
         return true;
     }
 
-    @ConfigItem(keyName = "turnWithCamera", name = "Turn with the camera", position = 4, section = map,
-        description = "While following you, the map turns as the camera does, like the minimap")
+    @ConfigItem(keyName = "turnWithCamera", name = "Turn with the camera", position = 11, section = map,
+        description = "Rotate the map while following you")
     default boolean turnWithCamera() {
         return false;
     }
 
-    @ConfigItem(keyName = "hdMinimap", name = "HD minimap", position = 4, section = map,
-        description = "The map's own tiles inside the game's minimap")
+    @ConfigItem(keyName = "hdMinimap", name = "HD minimap", position = 12, section = map,
+        description = "Use HD tiles on the minimap")
     default boolean hdMinimap() {
         return false;
     }
 
-    @ConfigItem(keyName = "hdMinimapPath", name = "HD minimap: walk path", position = 4, section = map,
-        description = "On the HD minimap, a line along the game's walk to where you clicked")
+    @ConfigItem(keyName = "hdMinimapPath", name = "HD minimap: walk path", position = 13, section = map,
+        description = "Trace your walk on the HD minimap")
     default boolean hdMinimapPath() {
         return true;
     }
 
-    @ConfigItem(keyName = "sidebar", name = "Panel in the sidebar", position = 5, section = map,
-        description = "Route steps, custom routes and party in the sidebar. Off: open the map by hotkey or orb")
+    @ConfigItem(keyName = "sidebar", name = "Panel in the sidebar", position = 14, section = map,
+        description = "Show directions, custom routes and party")
     default boolean sidebar() {
         return true;
     }
 
     @Range(min = 1, max = 9)
-    @ConfigItem(keyName = "defaultZoom", name = "Default zoom", position = 3, section = map,
+    @ConfigItem(keyName = "defaultZoom", name = "Default zoom", position = 6, section = map,
         description = "1 far out, 9 close up")
     default int defaultZoom() {
         return 6;
@@ -151,19 +199,19 @@ public interface MapConfig extends Config {
     @Range(min = 100, max = 10000)
     @Units(" MB")
     @ConfigItem(keyName = "diskCacheMb", name = "Disk cache size", position = 1, section = data,
-        description = "Tiles kept on disk; the oldest go first")
+        description = "Oldest tiles expire first")
     default int diskCacheMb() {
         return 1000;
     }
 
     @ConfigItem(keyName = "checkMapNow", name = "Check for a new map now", position = 2, section = data,
-        description = "It checks at each login; click to check now")
+        description = "Also checked at login")
     default boolean checkMapNow() {
         return false;
     }
 
     @ConfigItem(keyName = "downloadMapAgain", name = "Download the map again", position = 3, section = data,
-        description = "Only if parts look wrong: downloads every tile again")
+        description = "Replace all cached tiles")
     default boolean downloadMapAgain() {
         return false;
     }
@@ -175,13 +223,13 @@ public interface MapConfig extends Config {
     }
 
     @ConfigItem(keyName = "partyShareGear", name = "Share inventory, equipment and skills", position = 2,
-        section = friends, description = "What you carry and wear, skills and energy; only to your party")
+        section = friends, description = "Include run energy. Party members only")
     default boolean partyShareGear() {
         return true;
     }
 
     @ConfigItem(keyName = "partyShareFight", name = "Share what I fight", position = 2, section = friends,
-        description = "The monster you fight and its health, shown beside you on your party's map")
+        description = "Show your opponent and its health to your party")
     default boolean partyShareFight() {
         return true;
     }
@@ -200,7 +248,7 @@ public interface MapConfig extends Config {
 
     @Range(min = MIN_DROP_VALUE)
     @ConfigItem(keyName = "partyDropValue", name = "Valuable drop from", position = 4, section = friends,
-        description = "Least value of one item stack to share")
+        description = "Minimum value per stack")
     default int partyDropValue() {
         return 10_000;
     }
@@ -230,13 +278,13 @@ public interface MapConfig extends Config {
     }
 
     @ConfigItem(keyName = "routePlanner", name = "Route planner", position = 0, section = route,
-        description = "This plugin, or Shortest Path if you have it")
+        description = "Shortest Path requires its plugin")
     default RoutePlanner routePlanner() {
         return RoutePlanner.OWN;
     }
 
     @ConfigItem(keyName = "routeFollowPlugins", name = "Follow other plugins' directions", position = 17,
-        section = planner, description = "Directions other plugins (Quest Helper) send to Shortest Path")
+        section = planner, description = "Show routes sent to Shortest Path by Quest Helper and others")
     default boolean routeFollowPlugins() {
         return true;
     }
@@ -255,7 +303,7 @@ public interface MapConfig extends Config {
     }
 
     @ConfigItem(keyName = "routeStyle", name = "Path style", position = 1, section = route,
-        description = "Tiles, or a line with arrows")
+        description = "Tiles or lines with optional arrows")
     default RouteStyle routeStyle() {
         return RouteStyle.TILES;
     }
@@ -306,43 +354,43 @@ public interface MapConfig extends Config {
     }
 
     @ConfigItem(keyName = "routeItems", name = "Highlight route items", position = 9, section = route,
-        description = "Outline the next teleport's item or spell, and in the bank what to take")
+        description = "Mark items, spells, teleport choices, jewellery box buttons and bank withdrawals")
     default boolean routeItems() {
         return true;
     }
 
     @ConfigItem(keyName = "routeShiftClick", name = "Shift + click routes", position = 10, section = route,
-        description = "Shift + click on the map starts a route there")
+        description = "Start a route with Shift + click")
     default boolean routeShiftClick() {
         return false;
     }
 
     @ConfigItem(keyName = "routeTeleports", name = "Use teleports", position = 0, section = planner,
-        description = "Those whose runes or item you carry")
+        description = "Use available items and runes")
     default boolean routeTeleports() {
         return true;
     }
 
     @ConfigItem(keyName = "routeSailing", name = "Sail my boat", position = 1, section = planner,
-        description = "Within your Sailing level (Pandemonium done)")
+        description = "Requires Pandemonium and sufficient Sailing")
     default boolean routeSailing() {
         return true;
     }
 
     @ConfigItem(keyName = "routeSailToLand", name = "Sail on land routes", position = 2, section = planner,
-        description = "Off: only to or from the sea, or where nothing else goes")
+        description = "Disable to sail only when necessary")
     default boolean routeSailToLand() {
         return false;
     }
 
     @ConfigItem(keyName = "routeBoatTeleport", name = "Teleport from my boat", position = 2, section = planner,
-        description = "Off: at sea the route sails all the way")
+        description = "Disable to stay aboard at sea")
     default boolean routeBoatTeleport() {
         return true;
     }
 
     @ConfigItem(keyName = "routeDockFirst", name = "Dock before teleporting", position = 2, section = planner,
-        description = "Sail to a near dock before teleporting off your boat")
+        description = "Visit a nearby dock first")
     default boolean routeDockFirst() {
         return true;
     }
@@ -350,49 +398,49 @@ public interface MapConfig extends Config {
     @Range(max = 500)
     @Units(" tiles")
     @ConfigItem(keyName = "routeSaveBoatTeleport", name = "Teleport from boat if it saves", position = 15,
-        section = planner, description = "Tiles of sailing it must save; more if you cannot summon or teleport to the boat")
+        section = planner, description = "Minimum saved sailing distance, higher if returning is difficult")
     default int routeSaveBoatTeleport() {
         return 150;
     }
 
     @ConfigItem(keyName = "routeClearOnArrival", name = "Done when arrived", position = 3, section = planner,
-        description = "Remove the route a few tiles from its end")
+        description = "Clear routes near their destination")
     default boolean routeClearOnArrival() {
         return true;
     }
 
     @ConfigItem(keyName = "routeAvoidWilderness", name = "Avoid the Wilderness", position = 4, section = planner,
-        description = "Unless it starts or ends there or must; Ferox Enclave is fine")
+        description = "Avoid when possible. Ferox Enclave is allowed")
     default boolean routeAvoidWilderness() {
         return true;
     }
 
     @ConfigItem(keyName = "routeTips", name = "Tips to bring items", position = 5, section = planner,
-        description = "A line when bringing coins or runes would be notably faster")
+        description = "Suggest coins or runes for faster routes")
     default boolean routeTips() {
         return true;
     }
 
     @ConfigItem(keyName = "routeBankTeleports", name = "Teleports from the bank", position = 6, section = planner,
-        description = "Remember your bank and go past it when notably faster")
+        description = "Remember bank items and suggest faster routes via a bank")
     default boolean routeBankTeleports() {
         return true;
     }
 
     @ConfigItem(keyName = "routeIgnoreLevels", name = "Ignore levels", position = 7, section = planner,
-        description = "As if every level, quest and unlock were met")
+        description = "Assume all levels, quests and unlocks")
     default boolean routeIgnoreLevels() {
         return false;
     }
 
     @ConfigItem(keyName = "routeIgnoreItems", name = "Ignore items", position = 8, section = planner,
-        description = "As if you had every teleport item, rune and fare")
+        description = "Assume all items, runes and fares")
     default boolean routeIgnoreItems() {
         return false;
     }
 
     @ConfigItem(keyName = "routeNeverUse", name = "Never use", position = 9, section = planner,
-        description = "One per line, a kind as type:Hot air balloon. Add with a step's ⋯")
+        description = "One per line, e.g. type:Hot air balloon. Add via ⋯")
     default String routeNeverUse() {
         return "";
     }
@@ -400,7 +448,7 @@ public interface MapConfig extends Config {
     @Range(max = 500)
     @Units(" tiles")
     @ConfigItem(keyName = "routeSaveTeleport", name = "Teleport if it saves", position = 10, section = planner,
-        description = "Tiles of running it must save")
+        description = "Minimum running distance saved")
     default int routeSaveTeleport() {
         return 10;
     }
@@ -416,7 +464,7 @@ public interface MapConfig extends Config {
     @Range(max = 500)
     @Units(" tiles")
     @ConfigItem(keyName = "routeSaveTransport", name = "Transport if it saves", position = 12, section = planner,
-        description = "Fairy rings, spirit trees, gliders: tiles they must save")
+        description = "Minimum savings for rings, trees and gliders")
     default int routeSaveTransport() {
         return 5;
     }
@@ -440,7 +488,7 @@ public interface MapConfig extends Config {
     @Range(max = 500)
     @Units(" tiles")
     @ConfigItem(keyName = "routeSaveShip", name = "Boat if it saves", position = 15, section = planner,
-        description = "Boats and charters: tiles they must save")
+        description = "Includes charters")
     default int routeSaveShip() {
         return 10;
     }
@@ -451,4 +499,5 @@ public interface MapConfig extends Config {
         description = "Tiles the bank must save")
     default int routeSaveBank() {
         return 20;
-    }}
+    }
+}

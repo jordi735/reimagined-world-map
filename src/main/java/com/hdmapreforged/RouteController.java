@@ -115,6 +115,22 @@ final class RouteController {
         }
     }
 
+    /**
+     * Unlocks changed by themselves (a level, a scroll read, a timer): searched again only when they give or take a way or
+     * change what one lacks, keeping the waits and what was proved out of reach; a planned route stays.
+     */
+    void unlocksChanged() {
+        if (target >= 0 && running != null) {
+            // It was asked with the old ones.
+            start(true);
+        } else if (target >= 0 && (route == null || asked != null)) {
+            var request = requests.apply(target);
+            if (request != null && (asked == null || !asked.sameNeeds(request))) {
+                start(request, true);
+            }
+        }
+    }
+
     void userAction() {
         unreachable = null;
         unreachableAsked = null;

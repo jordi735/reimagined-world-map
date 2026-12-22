@@ -174,6 +174,7 @@ public final class RouteHouse {
     static final int NEXUS_NAME = 660;
 
     static final Pattern STAIRS = Pattern.compile(".*(tair|adder|rapdoor).*");
+    static final long PRIME = 0x100000001b3L;
 
     /**
      * One's own house, looked through once per visit (its objects spawn while it loads, before a tick finds the player
@@ -192,44 +193,79 @@ public final class RouteHouse {
         // Moved to the house's own place (houseX/houseY): the scene is centred on where one stood as it loaded.
         byte[][] placed = new byte[4][SIZE * SIZE];
         var things = new LinkedHashMap<Integer, String>();
-        var names = new ArrayList<String>();
+        // Definitions and feature rules repeat across many tiles. Keep the results for this scan only,
+        // since a doorway or a portal may have changed form by the next visit.
+        var names = new HashMap<Integer, String>();
+        var features = new LinkedHashMap<String, String>();
+        long appearance = 1;
         for (int z = 0; z < 4; z++) {
             var flags = collision == null || collision[z] == null ? new int[0][] : collision[z].getFlags();
             for (int x = max(0, dx); x < min(SIZE, SIZE + dx); x++) {
                 for (int y = max(0, dy); y < min(SIZE, SIZE + dy); y++) {
                     var tile = scene[z][x][y];
+                    if (tile == null) {
+                        continue;
+                    }
+                    var paint = tile.getSceneTilePaint();
+                    var model = tile.getSceneTileModel();
                     // No ground (the void round the house) is no floor, though the game sets no flag there.
-                    int f = tile == null || tile.getSceneTilePaint() == null && tile.getSceneTileModel() == null
-                        || x >= flags.length || y >= flags[x].length ? CollisionDataFlag.BLOCK_MOVEMENT_FULL : flags[x][y];
+                    int f = paint == null && model == null || x >= flags.length || y >= flags[x].length
+                        ? CollisionDataFlag.BLOCK_MOVEMENT_FULL : flags[x][y];
                     int node = node(x - dx, y - dy, z), i = (x - dx) * SIZE + y - dy;
                     placed[z][i] = (byte) (((f & CollisionDataFlag.BLOCK_MOVEMENT_FULL) == 0 ? 1 : 0)
                         | ((f & CollisionDataFlag.BLOCK_MOVEMENT_NORTH) != 0 ? 2 : 0)
                         | ((f & CollisionDataFlag.BLOCK_MOVEMENT_EAST) != 0 ? 4 : 0));
-                    var standing = tile == null ? new GameObject[0] : tile.getGameObjects();
-                    for (int k = 0; tile != null && k < standing.length + 2; k++) {
+                    // This fingerprint is for the picture only. Routing always compares the complete plan.
+                    // Use plan coordinates, as the same house can load elsewhere in the scene on each visit.
+                    if (paint != null || model != null) {
+                        appearance = PRIME * appearance + node;
+                        appearance = PRIME * appearance + (paint != null ? paint.getRBG() : model.getModelOverlay());
+                        if (model != null) {
+                            appearance = PRIME * appearance + model.getModelUnderlay();
+                            appearance = PRIME * appearance + 4 * model.getShape() + model.getRotation();
+                        }
+                    }
+                    var standing = tile.getGameObjects();
+                    for (int k = 0; k < standing.length + 3; k++) {
                         // A mounted glory hangs on a wall.
                         var object = k < standing.length ? standing[k]
-                            : k == standing.length ? tile.getWallObject() : tile.getDecorativeObject();
-                        // Once per object, at its south-west tile.
-                        Point base = object instanceof GameObject ? ((GameObject) object).getSceneMinLocation() : null;
-                        // Its tiles east (32) and north (64) of its first: routes use it from beside any.
-                        placed[z][i] |= base == null ? 0 : base.getX() < x && base.getY() == y ? 32
-                            : base.getY() < y && base.getX() == x ? 64 : 0;
-                        String name = object == null || base != null && (base.getX() != x || base.getY() != y) ? null
-                            : name(object.getId());
-                        if (name == null) {
+                            : k == standing.length ? tile.getWallObject()
+                            : k == standing.length + 1 ? tile.getDecorativeObject() : tile.getGroundObject();
+                        if (object == null) {
                             continue;
                         }
+                        // Once per object, at its south-west tile. Its tiles east (32) and north (64) of its first
+                        // still count for routes, which use it from beside any.
+                        Point base = object instanceof GameObject ? ((GameObject) object).getSceneMinLocation() : null;
+                        if (base != null && (base.getX() != x || base.getY() != y)) {
+                            placed[z][i] |= base.getY() == y ? 32 : base.getX() == x ? 64 : 0;
+                            continue;
+                        }
+                        int id = object.getId();
+                        appearance = PRIME * appearance + node;
+                        appearance = PRIME * appearance + id;
+                        appearance = PRIME * appearance + (object instanceof GameObject ? ((GameObject) object).getConfig()
+                            : object instanceof WallObject ? ((WallObject) object).getConfig()
+                            : object instanceof GroundObject ? ((GroundObject) object).getConfig()
+                            : ((DecorativeObject) object).getConfig());
+                        String name = object instanceof GroundObject ? ""
+                            : names.computeIfAbsent(id, n -> Objects.toString(name(n), ""));
+                        if (name.isEmpty()) {
+                            continue;
+                        }
+                        appearance = PRIME * appearance + name.hashCode();
                         var lower = name.toLowerCase(Locale.ROOT);
                         if (lower.endsWith(" space")) {
                             // Building mode's empty spaces (its varbit can come before the normal house loads).
                             house.scanAgain();
                             return;
                         }
-                        names.add(name);
+                        if (!features.containsKey(name)) {
+                            features.put(name, HouseTracker.feature(name));
+                        }
                         if (object instanceof WallObject && lower.contains("door")) {
                             door(placed[z], x - dx, y - dy, ((WallObject) object).getOrientationA());
-                        } else if (lower.contains("nexus") || name.equals("Portal") || HouseTracker.feature(name) != null
+                        } else if (lower.contains("nexus") || name.equals("Portal") || features.get(name) != null
                             || STAIRS.matcher(name).matches()) {
                             things.put(node, lower.contains("nexus") ? RouteSource.NEXUS : name);
                         }
@@ -237,11 +273,16 @@ public final class RouteHouse {
                 }
             }
         }
-        house.replaceFeatures(Set.of());
-        names.forEach(house::seen);
+        // A spirit tree and fairy ring in separate gardens also count as both.
+        var kept = new LinkedHashSet<>(features.values());
+        kept.remove(null);
+        if (kept.contains(BOTH) || kept.containsAll(PARTS)) {
+            kept.removeAll(PARTS);
+            kept.add(BOTH);
+        }
+        house.replaceFeatures(kept);
         things.replaceAll((node, name) -> name.equals(RouteSource.NEXUS) ? nexus() : name);
-        int sx = me.getSceneX() - dx, sy = me.getSceneY() - dy;
-        int arrival = sx >= 0 && sy >= 0 && sx < SIZE && sy < SIZE ? node(sx, sy, view.getPlane()) : -1;
+        int arrival = planNode(me, view.getPlane());
         var from = new ArrayList<Integer>();
         if (arrival >= 0) {
             from.add(arrival);
@@ -263,33 +304,71 @@ public final class RouteHouse {
                 }
             }
         }
-        // A house may have several superior gardens: a spirit tree in one and a fairy ring in another count as both.
-        var gardenSet = Set.of(GARDENS);
-        var gardens = things.values().stream().map(HouseTracker::feature).filter(f -> f != null && gardenSet.contains(f))
-            .collect(Collectors.toSet());
-        if (!gardens.isEmpty()) {
-            boolean both = gardens.size() > 1 || gardens.contains(BOTH);
-            var kept = new LinkedHashSet<String>(house.features());
-            kept.removeAll(gardenSet);
-            kept.add(both ? BOTH : gardens.iterator().next());
-            house.replaceFeatures(kept);
+        var previous = plan;
+        boolean sameFloor = previous != null && Arrays.deepEquals(previous.tiles, placed);
+        if (!sameFloor || lastAppearance == null || appearance != lastAppearance) {
+            lastAppearance = null;
+            drawHouse(placed, dx, dy, appearance);
         }
-        var seen = new HousePlan(placed, things, arrival);
+        if (!sameFloor || previous.arrival != arrival || !previous.things.equals(things)) {
+            var seen = new HousePlan(placed, things, arrival);
+            setPlan(seen);
+            savePlan(seen);
+        }
+        house.takeChanged();
+        if (!houseFeatures.equals(house.features())) {
+            writeHouse(house.features());
+        }
+    }
+
+    /** The last good or pending picture, on the client thread. */
+    Long lastAppearance;
+
+    /** Only the immutable snapshot crosses threads. Recheck the plan and profile on the client thread before saving. */
+    void savePlan(HousePlan seen) {
+        var io = houseIo;
+        var profile = routes.configManager.getRSProfileKey();
+        long account = houseOf;
+        if (io == null || profile == null || account != routes.client.getAccountHash()) {
+            return;
+        }
+        TileCache.execute(io, () -> {
+            if (io != houseIo || plan != seen) {
+                return;
+            }
+            var text = seen.encode();
+            routes.clientThread.invokeLater(() -> {
+                if (io == houseIo && plan == seen && text != null && profile.equals(routes.configManager.getRSProfileKey())
+                    && account == houseOf && account == routes.client.getAccountHash()) {
+                    routes.configManager.setRSProfileConfiguration(GROUP, PLAN_KEY, text);
+                }
+            });
+        });
+    }
+
+    void drawHouse(byte[][] placed, int dx, int dy, long appearance) {
         // The game's own minimap of each floor (only floors the house has: each picture is drawn for the whole scene).
         var drawn = new BufferedImage[4];
+        boolean occupied = false;
         for (int z = 0; z < 4; z++) {
             var floor = placed[z];
-            var minimap = IntStream.range(0, floor.length).anyMatch(i -> (floor[i] & 1) != 0)
-                ? routes.client.drawInstanceMap(z) : null;
-            drawn[z] = minimap == null ? null : minimap.toBufferedImage();
+            if (IntStream.range(0, floor.length).anyMatch(i -> (floor[i] & 1) != 0)) {
+                var minimap = routes.client.drawInstanceMap(z);
+                int[] pixels = minimap == null ? null : minimap.getPixels();
+                occupied = true;
+                // One bulk RGB copy on the client thread. No per-pixel conversion or game objects on the worker.
+                int w = pixels == null ? 0 : minimap.getWidth(), h = pixels == null ? 0 : minimap.getHeight();
+                boolean good = w >= LOOK && h >= LOOK && (long) w * h <= pixels.length;
+                // A floor without a picture stays blank: none fits it.
+                drawn[z] = new BufferedImage(good ? w : 1, good ? h : 1, BufferedImage.TYPE_INT_RGB);
+                if (good) {
+                    drawn[z].getRaster().setDataElements(0, 0, w, h, pixels);
+                }
+            }
         }
-        keepLook(drawn, placed, dx, dy);
-        var text = seen.encode();
-        if (text != null) {
-            routes.configManager.setRSProfileConfiguration(GROUP, PLAN_KEY, text);
+        if (occupied) {
+            keepLook(drawn, placed, dx, dy, appearance);
         }
-        setPlan(seen);
-        writeHouse(house.features());
     }
 
     /** A door counts as open (orientation 1 west, 2 north, 4 east, 8 south): its wall's bit becomes a door's. */
@@ -352,7 +431,7 @@ public final class RouteHouse {
 
     Filepath lookFile(long account) {
         var folder = houseFolder;
-        return folder == null || houseIo == null ? null : folder.joinSegment(Long.toHexString(account) + ".png");
+        return folder == null ? null : folder.joinSegment(Long.toHexString(account) + ".png");
     }
 
     /**
@@ -381,15 +460,13 @@ public final class RouteHouse {
         if (bestMargin < 0) {
             return null;
         }
-        int[] pixels = new int[LOOK * LOOK];
-        for (int i = 0; i < pixels.length; i++) {
-            int x = i % LOOK + dx * 4, y = i / LOOK - dy * 4;
-            int rgb = x < 0 || y < 0 || x >= LOOK || y >= LOOK ? 0 : all.getRGB(bestMargin + x, bestMargin + y);
-            pixels[i] = (rgb & 0xffffff) == 0 ? 0 : rgb;
-        }
-        var best = new BufferedImage(LOOK, LOOK, BufferedImage.TYPE_INT_ARGB);
-        best.setRGB(0, 0, LOOK, LOOK, pixels, 0, LOOK);
-        return best;
+        int margin = bestMargin;
+        return PoiIcons.raster(LOOK, LOOK, (x, y) -> {
+            x += dx * 4;
+            y -= dy * 4;
+            int rgb = x < 0 || y < 0 || x >= LOOK || y >= LOOK ? 0 : all.getRGB(margin + x, margin + y);
+            return (rgb & 0xffffff) == 0 ? 0 : rgb;
+        });
     }
 
     static boolean white(int rgb) {
@@ -400,28 +477,51 @@ public final class RouteHouse {
      * Fitted to the plan ({@link #sceneOf}: up to 7 ms a floor, 200 ms the first time), shown and written on the file
      * thread: not on the client thread.
      */
-    void keepLook(BufferedImage[] drawn, byte[][] floors, int dx, int dy) {
-        // A look read from the file meanwhile does not replace this one.
-        var pending = new BufferedImage[4];
-        houseLook.set(pending);
-        var file = lookFile(houseOf);
+    void keepLook(BufferedImage[] drawn, byte[][] floors, int dx, int dy, long appearance) {
         var io = houseIo;
-        Runnable fit = () -> {
+        if (io == null) {
+            return;
+        }
+        // Keep showing the previous picture until this scan is fitted. The array identifies the current job.
+        var file = lookFile(houseOf);
+        var pending = houseLook.get().clone();
+        // A floor that does not fit keeps its picture only while the plan is the same.
+        boolean samePlan = plan != null && Arrays.deepEquals(plan.tiles, floors);
+        houseLook.set(pending);
+        lastAppearance = appearance;
+        if (!TileCache.execute(io, () -> {
+            if (io != houseIo || houseLook.get() != pending) {
+                return;
+            }
             var look = new BufferedImage[4];
+            boolean fitted = false, missed = false;
             for (int z = 0; z < 4; z++) {
                 look[z] = drawn[z] == null ? null : sceneOf(drawn[z], floors[z], dx, dy);
+                fitted |= look[z] != null;
+                if (drawn[z] != null && look[z] == null) {
+                    missed = true;
+                    look[z] = samePlan ? pending[z] : null;
+                }
             }
-            // Not over a newer scan, nor for another account.
-            if (houseLook.compareAndSet(pending, look)) {
-                SwingUtilities.invokeLater(routes::repaint);
-                write(look, file);
+            // Not over a newer scan, nor for another account. Serialize writes, off the client thread.
+            synchronized (houseLook) {
+                if (io == houseIo && houseLook.compareAndSet(pending, look)) {
+                    SwingUtilities.invokeLater(routes::repaint);
+                    if (fitted) {
+                        write(look, file);
+                    }
+                    if (missed) {
+                        // A blank minimap while loading: retry on the next visit.
+                        routes.clientThread.invokeLater(() -> {
+                            if (houseLook.get() == look) {
+                                lastAppearance = null;
+                            }
+                        });
+                    }
+                }
             }
-        };
-        if (io == null) {
-            fit.run();
-        } else {
-            // The plugin's io threads stop with it: work handed over after that is dropped.
-            TileCache.execute(io, fit);
+        })) {
+            lastAppearance = null;
         }
     }
 
@@ -448,23 +548,24 @@ public final class RouteHouse {
     /** The account's kept look, read on the file thread; our own drawing of the plan until then. */
     void readLook(long account) {
         var none = new BufferedImage[4];
+        lastAppearance = null;
         houseLook.set(none);
+        var io = houseIo;
         var file = lookFile(account);
-        if (file == null) {
+        if (file == null || io == null) {
             return;
         }
-        TileCache.execute(houseIo, () -> {
+        TileCache.execute(io, () -> {
             var look = new BufferedImage[4];
-            try (ImageInputStream in = file.isFile() ? new MemoryCacheImageInputStream(new ByteArrayInputStream(
-                TileCache.read(file))) : null) {
-                BufferedImage all = in == null ? null : ImageIO.read(in);
-                for (int z = 0; all != null && all.getWidth() == LOOK && all.getHeight() == LOOK * 4 && z < 4; z++) {
+            try {
+                var all = !file.isFile() ? null : TileCache.readImage(TileCache.read(file), (w, h) -> w == LOOK && h == LOOK * 4);
+                for (int z = 0; all != null && z < 4; z++) {
                     look[z] = all.getSubimage(0, z * LOOK, LOOK, LOOK);
                 }
             } catch (IOException | RuntimeException e) {
             }
             // Not over a scan made meanwhile, nor for another account.
-            if (houseOf == account && houseLook.compareAndSet(none, look)) {
+            if (io == houseIo && houseOf == account && houseLook.compareAndSet(none, look)) {
                 SwingUtilities.invokeLater(routes::repaint);
             }
         });
@@ -540,7 +641,7 @@ public final class RouteHouse {
         if (!g.hitClip(left, top, width, height)) {
             return;
         }
-        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+        PoiIcons.pixelArt(g);
         g.drawImage(look, left, top, width, height, null);
         seen.things.forEach((node, name) -> {
             var label = name.split(":")[0];
@@ -646,6 +747,7 @@ public final class RouteHouse {
     /** No account's house (logged out, or stopped). Client thread. */
     void forget() {
         house.reset();
+        lastAppearance = null;
         houseOf = Long.MIN_VALUE;
         houseLook.set(new BufferedImage[4]);
         setPlan(null);

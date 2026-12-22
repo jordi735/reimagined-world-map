@@ -17,6 +17,10 @@ final class RouteTables {
     Map<String, List<String>> lists = Map.of();
     /** A charged teleport's group to its item without limit; a portal's place to the spell's; our place to the box's. */
     Map<String, String> unlimited = Map.of(), portalNames = Map.of(), box = Map.of();
+    /** A failed varbit or varp condition to the requirement a player recognises. */
+    Map<String, String> unlocks = Map.of();
+    /** Item teleports by route name, as their submenus name them. Empty for older map versions. */
+    Map<String, Choice> menus = Map.of();
     /** A planted spirit tree's patch: its varbit, then its regions. */
     Map<String, int[]> patches = Map.of();
     /** A combination rune's id to the two runes it counts as. */
@@ -42,6 +46,11 @@ final class RouteTables {
     /** The places' jumps by the place's name. */
     Map<String, List<Jump>> places = Map.of();
     transient List<Needs> made = List.of();
+
+    @lombok.AllArgsConstructor
+    static final class Choice {
+        final String action, option;
+    }
 
     static final class Jump {
         /** The place's tile and type: with its name, the place it is a jump of. */

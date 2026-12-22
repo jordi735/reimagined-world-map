@@ -591,9 +591,9 @@ final class RouteSource {
                         int colon = teleport.name.lastIndexOf(": ");
                         var place = colon < 0 ? teleport.name : teleport.name.substring(colon + 2);
                         var keyed = tables.box.get(place.toLowerCase(ROOT));
-                        addHouse(into, teleport.to, kind + teleport.name, 8, Said.NONE.withInHouse(kind.replace(": ", " ")
+                        addHouse(into, teleport.to, kind + teleport.name, 8, needsText(teleport.need, false).withInHouse(kind.replace(": ", " ")
                             + (keyed == null || mounted > 0 ? place : mounted == 0 ? keyed.substring(2) : keyed))
-                            .withBoxed(keyed == null || mounted >= 0 ? null : "Jwlry box " + keyed.charAt(0)),
+                            .withBoxChoice(mounted >= 0 || keyed == null ? null : keyed.replaceFirst(" ", ": ")),
                             options.saving.teleport);
                     }
                 }
@@ -604,7 +604,7 @@ final class RouteSource {
                 boolean obelisk = home.type == OBELISK && feature.equals("obelisk");
                 if ((obelisk || home.type == FAIRY_RING && feature.contains("fairy ring") || home.type == SPIRIT_TREE
                     && feature.contains("spirit tree")) && usable(home.need) && (obelisk || carried(home.type, home.need))) {
-                    addHouse(into, home.to, home.name, home.cost, Said.NONE.withBank(obelisk ? null
+                    addHouse(into, home.to, home.name, home.cost, needsText(home.need, false).withBank(obelisk ? null
                         : bankNeeds(home.type, home.need)).withInHouse(home.inHouse).withCodes(home.codes),
                         options.saving.tiles(home.type));
                 }
@@ -620,8 +620,9 @@ final class RouteSource {
             }
         }
 
-        Said needsText(Needs needs) {
-            if (needs.isEmpty()) {
+        /** Mounted jewellery and bank detours supply their own items but still need the player's unlocks. */
+        Said needsText(Needs needs, boolean checkItems) {
+            if (needs.isEmpty() || !checkItems && missingLevels == null) {
                 return Said.NONE;
             }
             if (missingLevels == null && missingItems == null) {
@@ -630,9 +631,13 @@ final class RouteSource {
             var parts = new ArrayList<String>();
             if (missingLevels != null) {
                 parts.addAll(unmetLines(missingLevels, needs));
+                var missing = missingLevels.missing(needs);
+                if (missing != null) {
+                    parts.add(missing);
+                }
             }
             List<Integer> unnamed = null;
-            if (missingItems != null && !missingItems.has(needs.items)) {
+            if (checkItems && missingItems != null && !missingItems.has(needs.items)) {
                 parts.add(missingItems(missingItems, needs.items, itemNames));
                 // Those the game names only once asked ("Item 995").
                 unnamed = Requirements.itemIds(needs.items).stream().filter(id -> itemNames != null
@@ -644,7 +649,7 @@ final class RouteSource {
         /** What a step needs, said: from the bank ({@link #bankNeeds}), else {@link #needsText}. */
         Said said(PoiType type, Needs needs) {
             var bank = bankNeeds(type, needs);
-            return bank != null ? Said.NONE.withBank(bank) : needsText(needs);
+            return needsText(needs, bank == null).withBank(bank);
         }
 
         /**
@@ -788,10 +793,11 @@ final class RouteSource {
     }
 
     static Said both(Said a, Said b) {
+        // What one lacks and what the bank gives stay apart, also when each way in has one of them.
         var need = a.text() == null ? b : b.text() == null ? a
-            : a.bank != null && b.bank != null ? a.withBank(join(a.bank, b.bank))
-            : a.lack != null && b.lack != null ? a.withLack(a.lack + ", " + b.lack).withUnnamed(join(a.unnamed, b.unnamed))
-            : a.and(b.text());
+            : (a.bank != null || a.lack != null) && (b.bank != null || b.lack != null) ? a.withBank(join(a.bank, b.bank))
+            .withLack(a.lack == null ? b.lack : b.lack == null ? a.lack : a.lack + ", " + b.lack)
+            .withUnnamed(join(a.unnamed, b.unnamed)) : a.and(b.text());
         return b.withLack(need.lack).withBank(need.bank).withNote(need.note).withUnnamed(need.unnamed);
     }
 

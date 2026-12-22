@@ -1,6 +1,5 @@
 package com.hdmapreforged;
 
-import static java.awt.RenderingHints.*;
 import static javax.swing.SwingUtilities.*;
 import static java.awt.Cursor.*;
 import static java.lang.Math.*;
@@ -446,7 +445,7 @@ class BigWindow {
     /** The grip's dots: {@code glyph} at (x, y). */
     static void grip(Graphics graphics, String glyph, double x, double y) {
         var g = (Graphics2D) graphics.create();
-        g.setRenderingHint(KEY_ANTIALIASING, VALUE_ANTIALIAS_ON);
+        PoiIcons.antialias(g);
         g.setColor(GRIP_DOTS);
         PoiIcons.glyph(g, glyph, x, y);
         g.dispose();

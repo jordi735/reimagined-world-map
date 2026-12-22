@@ -5,7 +5,6 @@ import static com.hdmapreforged.BaseMap.*;
 import static java.awt.Component.*;
 import static java.util.Locale.*;
 import static java.awt.BorderLayout.*;
-import static java.awt.RenderingHints.*;
 import static java.awt.Font.*;
 import static java.awt.Color.*;
 import static com.hdmapreforged.PoiIcons.*;
@@ -66,7 +65,7 @@ class SearchResults implements MapView.Overlay, MapView.HitLayer {
     static final Color GROUND_COLOR = new Color(120, 200, 255), DOT_EDGE = new Color(0, 50, 10, 230);
     static final Color LABEL_BACKGROUND = new Color(16, 16, 20, 215);
     static final Font LABEL_FONT = PlayerMarker.FONT;
-    static final Color LINK = ColorScheme.GRAND_EXCHANGE_LIMIT;
+    static final Color LINK = new Color(124, 210, 255);
 
     final MapView view;
     final Supplier<WorldData> world;
@@ -131,7 +130,7 @@ class SearchResults implements MapView.Overlay, MapView.HitLayer {
     /** Shows the rows whose monster's name holds the words typed, each with the space above it, else that none does. */
     void filterRows() {
         var parts = listed.getComponents();
-        String[] words = filter.getText().toLowerCase(ROOT).trim().split("\\s+");
+        var words = words(filter.getText());
         boolean any = false;
         for (int i = 2; i < parts.length; i += 2) {
             boolean shown = matches((String) ((JComponent) parts[i]).getClientProperty(NAMED), words);
@@ -144,11 +143,11 @@ class SearchResults implements MapView.Overlay, MapView.HitLayer {
         }
     }
 
-    /** Whether {@code name} holds every word typed, in any letters and order: "gi fire" finds "Fire giant". Pure. */
-    static boolean matches(String name, String typed) {
-        return matches(name, typed.toLowerCase(ROOT).trim().split("\\s+"));
+    static String[] words(String typed) {
+        return typed.toLowerCase(ROOT).trim().split("\\s+");
     }
 
+    /** Whether {@code name} holds every word typed, in any letters and order: "gi fire" finds "Fire giant". */
     static boolean matches(String name, String[] words) {
         var lower = name.toLowerCase(ROOT);
         return Arrays.stream(words).allMatch(lower::contains);
@@ -294,10 +293,6 @@ class SearchResults implements MapView.Overlay, MapView.HitLayer {
     void refresh() {
         keepFocus(filter, () -> card.show(this::section));
         view.repaint();
-    }
-
-    void show(Result found) {
-        show(found, null, 0);
     }
 
     /** Shows a result on {@code tab} (null: its first) and, for a monster, on its drop table {@code table}. */
@@ -926,7 +921,7 @@ class SearchResults implements MapView.Overlay, MapView.HitLayer {
         protected void paintComponent(Graphics g) {
             if (lit) {
                 var g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(KEY_ANTIALIASING, VALUE_ANTIALIAS_ON);
+                antialias(g2);
                 g2.setColor(LIT);
                 g2.fillRoundRect(0, 0, getWidth(), getHeight(), 8, 8);
                 g2.dispose();
@@ -942,6 +937,7 @@ class SearchResults implements MapView.Overlay, MapView.HitLayer {
 
     /** A component that runs {@code action} when clicked; {@code hover}: a link that turns white under the mouse. */
     static <T extends JComponent> T clickable(T c, Runnable action, boolean hover) {
+        Color normal = c.getForeground();
         c.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         c.addMouseListener(new MouseAdapter() {
             public void mouseClicked(MouseEvent e) {
@@ -958,7 +954,7 @@ class SearchResults implements MapView.Overlay, MapView.HitLayer {
             public void mouseExited(MouseEvent e) {
                 light(c, false);
                 if (hover) {
-                    c.setForeground(LINK);
+                    c.setForeground(normal);
                 }
             }
         });
@@ -1182,7 +1178,7 @@ class SearchResults implements MapView.Overlay, MapView.HitLayer {
     static BufferedImage labelSprite(String label, Color color, FontMetrics metrics, double device) {
         int width = metrics.stringWidth(label) + 10, height = metrics.getHeight() + 2;
         return sprite(width + 2, height + 2, device, g -> {
-            g.setRenderingHint(KEY_TEXT_ANTIALIASING, VALUE_TEXT_ANTIALIAS_ON);
+            smoothText(g);
             g.setFont(LABEL_FONT);
             var box = MapView.roundRect(1, 1, width, height, 8);
             g.setColor(LABEL_BACKGROUND);
@@ -1205,7 +1201,7 @@ class SearchResults implements MapView.Overlay, MapView.HitLayer {
         double zoom = projection.zoom(), r = arrowRadius(zoom);
         g.setFont(LABEL_FONT);
         var metrics = g.getFontMetrics();
-        double device = max(1, min(4, abs(g.getTransform().getScaleX())));
+        double device = device(g.getTransform());
         cap(groupBounds, 5000);
         cap(tags, device != tagsDevice ? -1 : 5000);
         tagsDevice = device;
@@ -1282,7 +1278,7 @@ class SearchResults implements MapView.Overlay, MapView.HitLayer {
                 return;
             }
             var g2 = (Graphics2D) g.create();
-            g2.setRenderingHint(KEY_TEXT_ANTIALIASING, VALUE_TEXT_ANTIALIAS_ON);
+            smoothText(g2);
             g2.setColor(HINT);
             if (empty) {
                 var m = g2.getFontMetrics();

@@ -20,7 +20,22 @@ import net.runelite.client.util.ImageUtil;
 
 /** Vector map icons, so they stay sharp at every zoom level and interface scale. */
 class PoiIcons {
-    static final Color OUTLINE = new Color(20, 18, 16), GLYPH = new Color(255, 255, 255, 240);
+    static void antialias(Graphics2D g) {
+        g.setRenderingHint(KEY_ANTIALIASING, VALUE_ANTIALIAS_ON);
+    }
+
+    static void smoothText(Graphics2D g) {
+        g.setRenderingHint(KEY_TEXT_ANTIALIASING, VALUE_TEXT_ANTIALIAS_ON);
+    }
+
+    static void pixelArt(Graphics2D g) {
+        interpolate(g, true);
+    }
+
+    static void interpolate(Graphics2D g, boolean nearest) {
+        g.setRenderingHint(KEY_INTERPOLATION, nearest
+            ? VALUE_INTERPOLATION_NEAREST_NEIGHBOR : VALUE_INTERPOLATION_BILINEAR);
+    }
 
     /** Rendered badges by type, size and screen scale. */
     static final Map<Long, BufferedImage> SPRITES = new ConcurrentHashMap<>();
@@ -150,17 +165,25 @@ class PoiIcons {
     static BufferedImage locked(BufferedImage icon) {
         return LOCKED_SPRITES.computeIfAbsent(icon, k -> {
             int w = icon.getWidth(), h = icon.getHeight();
-            var out = new BufferedImage(w, h, TYPE_INT_ARGB);
-            for (int y = 0; y < h; y++) {
-                for (int x = 0; x < w; x++) {
-                    int rgb = icon.getRGB(x, y);
-                    boolean red = drawn(icon, x, y) && !edge(icon, x, y) && (abs(x + y - (w + h - 2) / 2.0) <= 1
-                        || edge(icon, x + 1, y) || edge(icon, x - 1, y) || edge(icon, x, y + 1) || edge(icon, x, y - 1));
-                    out.setRGB(x, y, red ? LOCKED.getRGB() : rgb);
-                }
-            }
-            return out;
+            return raster(w, h, (x, y) -> {
+                boolean red = drawn(icon, x, y) && !edge(icon, x, y) && (abs(x + y - (w + h - 2) / 2.0) <= 1
+                    || edge(icon, x + 1, y) || edge(icon, x - 1, y) || edge(icon, x, y + 1) || edge(icon, x, y - 1));
+                return red ? LOCKED.getRGB() : icon.getRGB(x, y);
+            });
         });
+    }
+
+    /** ARGB pixels by row, avoiding a colour conversion per pixel and a second whole image in memory. */
+    static BufferedImage raster(int width, int height, IntBinaryOperator pixel) {
+        var image = new BufferedImage(width, height, TYPE_INT_ARGB);
+        int[] row = new int[width];
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                row[x] = pixel.applyAsInt(x, y);
+            }
+            image.getRaster().setDataElements(0, y, width, 1, row);
+        }
+        return image;
     }
 
     /** Whether the pixel is on the sprite's outline: drawn, beside one that is not. */
@@ -185,7 +208,7 @@ class PoiIcons {
     static BufferedImage sprite(double width, double height, double device, Consumer<Graphics2D> draw) {
         var sprite = new BufferedImage((int) ceil(width * device), (int) ceil(height * device), TYPE_INT_ARGB);
         var sg = sprite.createGraphics();
-        sg.setRenderingHint(KEY_ANTIALIASING, VALUE_ANTIALIAS_ON);
+        antialias(sg);
         sg.scale(device, device);
         draw.accept(sg);
         sg.dispose();
@@ -263,15 +286,8 @@ class PoiIcons {
         if (model == null) {
             return badge("FRAME");
         }
-        return FRAMES.computeIfAbsent(model, m -> {
-            var frame = new BufferedImage(m.getWidth(), m.getHeight(), TYPE_INT_ARGB);
-            for (int y = 0; y < m.getHeight(); y++) {
-                for (int x = 0; x < m.getWidth(); x++) {
-                    frame.setRGB(x, y, !drawn(m, x, y) ? 0 : edge(m, x, y) ? m.getRGB(x, y) : FRAME.getRGB());
-                }
-            }
-            return frame;
-        });
+        return FRAMES.computeIfAbsent(model, m -> raster(m.getWidth(), m.getHeight(),
+            (x, y) -> !drawn(m, x, y) ? 0 : edge(m, x, y) ? m.getRGB(x, y) : FRAME.getRGB()));
     }
 
     /** The rings of {@link #paintCached}'s emphasis: none, the selected's yellow, the hovered's white. */
@@ -288,19 +304,17 @@ class PoiIcons {
         int width = scale < 2 ? 2 : 1;
         return OUTLINES.computeIfAbsent(List.of(icon, color.getRGB(), width), k -> {
             int pad = 3 + width;
-            var ring = new BufferedImage(icon.getWidth() + 2 * pad, icon.getHeight() + 2 * pad, TYPE_INT_ARGB);
-            for (int y = 0; y < ring.getHeight(); y++) {
-                for (int x = 0; x < ring.getWidth(); x++) {
-                    double d = pad + 1;
-                    for (int iy = max(0, y - pad - pad); iy < min(icon.getHeight(), y + 1); iy++) {
-                        for (int ix = max(0, x - pad - pad); ix < min(icon.getWidth(), x + 1); ix++) {
-                            d = drawn(icon, ix, iy) ? min(d, hypot(x - pad - ix, y - pad - iy)) : d;
+            return raster(icon.getWidth() + 2 * pad, icon.getHeight() + 2 * pad, (x, y) -> {
+                double d = pad + 1;
+                for (int iy = max(0, y - 2 * pad); iy <= min(icon.getHeight() - 1, y); iy++) {
+                    for (int ix = max(0, x - 2 * pad); ix <= min(icon.getWidth() - 1, x); ix++) {
+                        if (drawn(icon, ix, iy)) {
+                            d = min(d, hypot(x - pad - ix, y - pad - iy));
                         }
                     }
-                    ring.setRGB(x, y, d > 2 && d <= 2 + width ? color.getRGB() : d > 1 && d <= 3 + width ? RING_EDGE.getRGB() : 0);
                 }
-            }
-            return ring;
+                return d > 2 && d <= pad - 1 ? color.getRGB() : d > 1 && d <= pad ? RING_EDGE.getRGB() : 0;
+            });
         });
     }
 
@@ -309,110 +323,9 @@ class PoiIcons {
         double w = image.getWidth() * scale, h = image.getHeight() * scale;
         var copy = (Graphics2D) g.create();
         MapView.upright(copy, cx, cy);
-        copy.setRenderingHint(KEY_INTERPOLATION, scale >= 1
-            ? VALUE_INTERPOLATION_NEAREST_NEIGHBOR : VALUE_INTERPOLATION_BILINEAR);
+        interpolate(copy, scale >= 1);
         copy.drawImage(image, new AffineTransform(scale, 0, 0, scale, round(cx - w / 2), round(cy - h / 2)), null);
         copy.dispose();
-    }
-
-    /** Draws a glyph from {@code poi_glyphs.txt} in units of {@code s} around {@code (x, y)}; the file lists the ops. */
-    static void draw(Graphics2D g, String ops, double x0, double y0, double s0) {
-        // The origin and unit; U moves them until the path is painted.
-        double x = x0, y = y0, s = s0;
-        Path2D pen = new Path2D.Double();
-        for (var op : ops.split(";")) {
-            var t = op.trim().split(" ");
-            var a = new double[8];
-            for (int i = 1; i < t.length; i++) {
-                a[i] = Double.parseDouble(t[i]);
-            }
-            double px = x + s * a[1], py = y + s * a[2], w = s * a[3], h = s * a[4];
-            boolean fill = Character.isUpperCase(t[0].charAt(0));
-            switch (t[0]) {
-                case "g":
-                    pen = new GeneralPath();
-                    break;
-                case "m":
-                    pen.moveTo(px, py);
-                    break;
-                case "l":
-                    pen.lineTo(px, py);
-                    break;
-                case "q":
-                    pen.quadTo(px, py, x + w, y + h);
-                    break;
-                case "b":
-                    pen.curveTo(px, py, x + w, y + h, x + s * a[5], y + s * a[6]);
-                    break;
-                case "z":
-                    pen.closePath();
-                    break;
-                case "P":
-                case "p":
-                    shape(g, pen, fill);
-                    pen = new Path2D.Double();
-                    x = x0;
-                    y = y0;
-                    s = s0;
-                    break;
-                case "U":
-                    x = px;
-                    y = py;
-                    s = w;
-                    break;
-                case "R":
-                case "r":
-                    shape(g, new Rectangle2D.Double(px, py, w, h), fill);
-                    break;
-                case "O":
-                case "o":
-                    shape(g, new Ellipse2D.Double(px, py, w, h), fill);
-                    break;
-                case "L":
-                    g.draw(new Line2D.Double(px, py, x + w, y + h));
-                    break;
-                case "A":
-                case "a":
-                    shape(g, new Arc2D.Double(px, py, w, h, a[5], a[6], (int) a[7]), fill);
-                    break;
-                case "W":
-                case "w":
-                    shape(g, MapView.roundRect(px, py, w, h, s * a[5]), fill);
-                    break;
-                case "c":
-                    g.fill(PlayerMarker.circle(px, py, w));
-                    break;
-                case "C":
-                    g.setColor(OUTLINE);
-                    break;
-                case "K":
-                    g.setColor(new Color((int) a[1], (int) a[2], (int) a[3]));
-                    break;
-                case "s":
-                    g.setStroke(a[2] == 1 ? new BasicStroke((float) a[1], CAP_ROUND, JOIN_ROUND, 1,
-                        a[3] > 0 ? new float[]{(float) a[3], (float) a[4]} : null, 0) : new BasicStroke((float) a[1]));
-                    break;
-                default:
-                    throw new IllegalArgumentException(op);
-            }
-        }
-    }
-
-    /** Upper-case ops fill, lower-case ones outline. */
-    static void shape(Graphics2D g, Shape shape, boolean fill) {
-        if (fill) {
-            g.fill(shape);
-        } else {
-            g.draw(shape);
-        }
-    }
-
-    static final Map<String, String[]> GLYPHS = PoiType.rows("poi_glyphs.txt");
-
-    /** A glyph's ops, or {@code otherwise}: a blank line or one without its tab is no glyph. */
-    static String glyph(String name, String otherwise) {
-        var cells = GLYPHS.get(name);
-        return cells == null || cells.length < 2 ? otherwise : cells[1];
     }
 
     /** A small image of an icon, for buttons and lists: {@code sprite} as the map draws it, none the type's. */
@@ -423,12 +336,69 @@ class PoiIcons {
         });
     }
 
-    static BufferedImage icon(int size, String name) {
-        return sprite(size, size, 1, g -> glyph(g, name, 0, 0));
+    /** Parse the resizable controls once. Only the translation changes between frames. */
+    static final Map<String, List<Consumer<Graphics2D>>> GLYPHS = new HashMap<>();
+
+    static {
+        PoiType.rows("poi_glyphs.txt").forEach((name, row) -> {
+            var commands = new ArrayList<Consumer<Graphics2D>>();
+            for (var op : row[1].split("; ")) {
+                commands.add(command(op));
+            }
+            GLYPHS.put(name, commands);
+        });
     }
 
-    /** A glyph of the file's in pixels round (x, y). */
+    static Consumer<Graphics2D> command(String op) {
+        char kind = op.charAt(0);
+        double[] a = Arrays.stream(op.substring(2).split(" ")).mapToDouble(Double::parseDouble).toArray();
+        Shape shape;
+        double x = a[0], y = a.length > 1 ? a[1] : 0;
+        switch (kind) {
+            case 's':
+                var stroke = y == 1 ? new BasicStroke((float) x, CAP_ROUND, JOIN_ROUND, 1,
+                    a.length > 2 ? new float[]{(float) a[2], (float) a[3]} : null, 0) : new BasicStroke((float) x);
+                return g -> g.setStroke(stroke);
+            case 'K':
+                var color = new Color((int) x, (int) y, (int) a[2]);
+                return g -> g.setColor(color);
+            case 'T':
+            case 't':
+                var path = new Path2D.Double();
+                path.moveTo(x, y);
+                path.lineTo(a[2], a[3]);
+                path.lineTo(a[4], a[5]);
+                shape = path;
+                break;
+            case 'r':
+                shape = new Rectangle2D.Double(x, y, a[2], a[3]);
+                break;
+            case 'L':
+                shape = new Line2D.Double(x, y, a[2], a[3]);
+                break;
+            case 'O':
+            case 'o':
+                shape = new Ellipse2D.Double(x, y, a[2], a[3]);
+                break;
+            case 'W':
+            case 'w':
+                shape = MapView.roundRect(x, y, a[2], a[3], a[4]);
+                break;
+            case 'c':
+                var dot = PlayerMarker.circle(x, y, a[2]);
+                return g -> g.fill(dot);
+            default:
+                throw new IllegalArgumentException(op);
+        }
+        return Character.isUpperCase(kind) && kind != 'L' ? g -> g.fill(shape) : g -> g.draw(shape);
+    }
+
     static void glyph(Graphics2D g, String name, double x, double y) {
-        draw(g, glyph(name, null), x, y, 1);
+        var before = g.getTransform();
+        g.translate(x, y);
+        for (var command : GLYPHS.get(name)) {
+            command.accept(g);
+        }
+        g.setTransform(before);
     }
 }

@@ -47,8 +47,8 @@ final class Route {
         final String into;
         /** A way into one's house as said in a long text ("TP house"). */
         final String brief;
-        /** What a house step uses in the house, as the game says it ("Jewellery box 5 Burthorpe"), and in a long text ("Jwlry box 5"). */
-        final String inHouse, boxed;
+        /** What a house step uses there ("Jewellery box 5 Burthorpe") and the matching box button ("5: Burthorpe"). */
+        final String inHouse, boxChoice;
         /** A fairy ring's codes, in the order dialled. */
         final List<String> codes;
         /** The ids of items in {@link #lack} the game had not named yet ("Item 995"). */
@@ -250,6 +250,10 @@ final class Route {
 
     boolean has(Step.Kind kind) {
         return first(kind) != null;
+    }
+
+    Step firstJump() {
+        return steps.stream().filter(Step::isJump).findFirst().orElse(null);
     }
 
     Step first(Step.Kind kind) {

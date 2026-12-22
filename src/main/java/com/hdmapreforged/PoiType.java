@@ -36,13 +36,8 @@ enum PoiType {
         saving = Integer.parseInt(cells[7]);
     }
 
-    /** A game map icon's key with no type: the name the Icons panel shows it by (empty: its own) and its group; or null. */
-    static String[] key(String name) {
-        return Rows.BY_TYPE.get(name);
-    }
-
     /** The types' names, layers, colours and game icons, bundled (data/poi_types.tsv), then the keys'. */
-    private static final class Rows {
+    static final class Rows {
         static final Map<String, String[]> BY_TYPE = rows("data/poi_types.tsv");
         static final Map<String, String[]> TEXTS = rows("data/texts.tsv");
     }

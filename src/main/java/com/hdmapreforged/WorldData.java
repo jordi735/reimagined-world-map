@@ -149,12 +149,6 @@ class WorldData {
         return best;
     }
 
-    /** What the shop near {@code at} sells, with how many it keeps; null when no shop is known there. */
-    List<Ware> wares(WorldPoint at) {
-        var shop = shop(at);
-        return shop == null ? null : shop.wares;
-    }
-
     /**
      * Which map draws each place where maps overlap, for these maps: none unless they are of the map version the
      * server worked it out for, and then the region table decides alone; a place mapped to null is drawn by none.

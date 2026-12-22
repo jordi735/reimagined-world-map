@@ -22,12 +22,6 @@ final class RouteFiles {
     /** A version's tables for this thread alone, while its places are read before it is shown. */
     static final ThreadLocal<RouteTables> READING = new ThreadLocal<>();
 
-    /** Uses a map version's route.zip: its files by name ("collision.zip"), its tables bound by {@code gson}. */
-    static void use(byte[] zip, Gson gson) throws IOException {
-        var read = unzip(zip);
-        use(read, tables(gson, read));
-    }
-
     /** Uses these files and tables; null: the classpath's (none in a player's plugin). */
     static synchronized void use(Map<String, byte[]> given, RouteTables read) {
         files = given;
@@ -55,7 +49,7 @@ final class RouteFiles {
     /** The tables in use: this thread's version being read, else the version's, else the classpath's. */
     static RouteTables tables() {
         var reading = READING.get();
-        return reading != null ? reading : tables != null ? tables : classpath;
+        return reading != null ? reading : Objects.requireNonNullElse(tables, classpath);
     }
 
     /** A route.zip's tables.json as Gson binds it. */
@@ -115,7 +109,7 @@ final class RouteFiles {
         if (files != null) {
             return true;
         }
-        try (InputStream in = RouteFiles.class.getResourceAsStream(CollisionMap.RESOURCE)) {
+        try (var in = open(CollisionMap.RESOURCE)) {
             return in != null;
         } catch (IOException e) {
             return false;

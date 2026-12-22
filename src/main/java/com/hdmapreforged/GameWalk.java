@@ -34,9 +34,9 @@ final class GameWalk {
         if (points.length < 3 || isSea(points[0])) {
             return points;
         }
-        int[] out = new int[points.length * 2];
-        int n = 0;
-        out[n++] = points[0];
+        // A replacement may shorten the walk, never lengthen it.
+        int[] out = points.clone();
+        int n = 1;
         int i = 0;
         while (i < points.length - 1) {
             int j = i + 1;
@@ -44,18 +44,17 @@ final class GameWalk {
                 && distance(points[i], points[j + 1]) <= PIECE) {
                 j++;
             }
-            var piece = z(points[j]) == z(points[i]) ? path(map, shut, out[n - 1], new int[]{points[j]}) : null;
+            var piece = z(points[j]) == z(points[i]) ? path(map, shut, points[i], new int[]{points[j]}) : null;
             if (piece == null || piece.length > j - i + 1 || newObstacle(map, piece, points, i, j)) {
-                piece = Arrays.copyOfRange(points, i, j + 1);
+                System.arraycopy(points, i + 1, out, n, j - i);
+                n += j - i;
+            } else {
+                System.arraycopy(piece, 1, out, n, piece.length - 1);
+                n += piece.length - 1;
             }
-            if (n + piece.length > out.length) {
-                out = Arrays.copyOf(out, (n + piece.length) * 2);
-            }
-            System.arraycopy(piece, 1, out, n, piece.length - 1);
-            n += piece.length - 1;
             i = j;
         }
-        return Arrays.copyOf(out, n);
+        return n == out.length ? out : Arrays.copyOf(out, n);
     }
 
     /** How far ahead one run pair (straight, then diagonal) is looked for. */
@@ -72,27 +71,18 @@ final class GameWalk {
         if (points.length < 3 || isSea(points[0])) {
             return points;
         }
-        int[] out = new int[points.length];
-        int n = 0;
-        out[n++] = points[0];
-        int i = 0;
-        while (i < points.length - 1) {
-            int[] best = null;
-            int to = i + 1;
-            for (int j = min(points.length - 1, i + RUN); j > i + 1 && best == null; j--) {
-                best = runs(map, shut, points, i, j);
-                to = j;
+        int[] out = points.clone();
+        for (int i = 0; i < points.length - 2; i++) {
+            for (int j = min(points.length - 1, i + RUN); j > i + 1; j--) {
+                var run = runs(map, shut, points, i, j);
+                if (run != null) {
+                    System.arraycopy(run, 1, out, i + 1, j - i);
+                    i = j - 1;
+                    break;
+                }
             }
-            if (best == null) {
-                out[n++] = points[i + 1];
-                i++;
-                continue;
-            }
-            System.arraycopy(best, 1, out, n, best.length - 1);
-            n += best.length - 1;
-            i = to;
         }
-        return Arrays.copyOf(out, n);
+        return out;
     }
 
     /**
@@ -182,14 +172,17 @@ final class GameWalk {
         while (head < tail && goal < 0) {
             int cell = queue[head++], cx = cell % size, cy = cell / size;
             for (int d = 0; d < 8; d++) {
-                int nx = cx + DX[d], ny = cy + DY[d];
-                if (nx < 0 || ny < 0 || nx >= size || ny >= size || via[ny * size + nx] >= 0) {
+                int nx = cx + DX[d], ny = cy + DY[d], next = ny * size + nx;
+                if (nx < 0 || ny < 0 || nx >= size || ny >= size || via[next] >= 0) {
                     continue;
                 }
-                if (goal < 0 && open(map, shut, cx + ox, cy + oy, z, DX[d], DY[d])) {
-                    via[ny * size + nx] = (byte) d;
-                    queue[tail++] = ny * size + nx;
-                    goal = wanted[ny * size + nx] ? ny * size + nx : -1;
+                if (open(map, shut, cx + ox, cy + oy, z, DX[d], DY[d])) {
+                    via[next] = (byte) d;
+                    queue[tail++] = next;
+                    if (wanted[next]) {
+                        goal = next;
+                        break;
+                    }
                 }
             }
         }
@@ -201,7 +194,7 @@ final class GameWalk {
         for (int cell = goal; cell != start; n++) {
             queue[n] = cell;
             int d = via[cell];
-            cell = (cell / size - DY[d]) * size + (cell % size - DX[d]);
+            cell -= DY[d] * size + DX[d];
         }
         int[] path = new int[n + 1];
         path[0] = from;

@@ -9,11 +9,13 @@ import net.runelite.api.coords.*;
 @RequiredArgsConstructor
 class Spawns {
     @RequiredArgsConstructor
+    @AllArgsConstructor
     static class Group {
         final String name, location;
         final List<WorldPoint> points;
         final String category;
         /** What the list says of it ("7 here", "4 spots"); empty or null for nothing. */
+        @With
         final String note;
         // Not in search3.json.
         final transient Color color;
@@ -24,28 +26,6 @@ class Spawns {
         boolean entrance;
         /** A shop's stock of the item searched ({@link WorldData#ENDLESS} for endless); 0 for other places. */
         int stock;
-
-        Group(String name, String location, List<WorldPoint> points) {
-            this(name, location, points, null, null, null);
-        }
-
-        Group withNote(String note) {
-            return copy(location, note);
-        }
-
-        /** The same place under a place name ("Waterfall Dungeon"). */
-        Group at(String place) {
-            return copy(place, note);
-        }
-
-        Group copy(String place, String text) {
-            var group = new Group(name, place, points, category, text, color);
-            group.poi = poi;
-            group.seen = seen;
-            group.entrance = entrance;
-            group.stock = stock;
-            return group;
-        }
 
         WorldPoint center() {
             return Spawns.center(points);
