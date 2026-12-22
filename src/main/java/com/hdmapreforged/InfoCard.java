@@ -18,7 +18,7 @@ import net.runelite.client.util.*;
 /** Details of the selected icon (requirements, destinations, links), or the teleports nearest a chosen point. */
 class InfoCard extends Fitted {
     static final int MAX_LINKS = 60;
-    static final Color MET = new Color(110, 200, 110), MISSING = new Color(230, 110, 100);
+    static final Color MET = new Color(0x6ec86e), MISSING = new Color(0xe66e64);
 
     final MapView map;
     final Supplier<WorldData> world;
@@ -246,7 +246,7 @@ class InfoCard extends Fitted {
 
         if (poi.note != null) {
             add(createVerticalStrut(6));
-            add(text(poi.note, new Color(255, 200, 120), false));
+            add(text(poi.note, new Color(0xffc878), false));
         }
 
         if (!poi.nearby().isEmpty()) {
@@ -266,9 +266,7 @@ class InfoCard extends Fitted {
         var members = poi.members();
         if (members.size() > 1) {
             heading(t("icWays", members.stream().filter(map::usable).count()));
-            for (var member : members) {
-                addMember(member, "");
-            }
+            members.forEach(member -> addMember(member, ""));
         }
         var own = Requirements.describe(poi.needs, itemNames);
         if (members.size() <= 1 && (!own.isEmpty() || !usable(poi.needs))) {
@@ -357,7 +355,7 @@ class InfoCard extends Fitted {
             Runnable wiki = () -> LinkBrowser.browse(Wiki.pageUrl(ware.item));
             Runnable open = itemSearch != null ? () -> itemSearch.accept(ware.item) : wiki;
             var onWiki = t("icWiki", ware.item);
-            JComponent name = tip(bold(link(ware.item, open)), itemSearch != null ? t("icElse", ware.item) : onWiki);
+            var name = tip(bold(link(ware.item, open)), itemSearch != null ? t("icElse", ware.item) : onWiki);
             int price = itemNames.price(ware.itemId);
             var line = panel(new FlowLayout(FlowLayout.LEFT, 0, 0));
             line.add(tip(grey(dotted(ItemSources.stockText(ware.stock), price >= 0 ? "GE " + gp(price) : null) + " · "),

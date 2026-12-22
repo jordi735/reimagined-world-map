@@ -13,7 +13,7 @@ import net.runelite.client.eventbus.*;
  * Only the log's look changes; nothing is dialled or clicked.
  */
 @RequiredArgsConstructor
-final class FairyRingLog {
+class FairyRingLog {
     static final int GREEN = 0x00FF00;
     final RouteFeature routes;
     boolean open;
@@ -63,7 +63,7 @@ final class FairyRingLog {
         }
         var client = routes.client;
         var contents = client.getWidget(InterfaceID.FairyringsLog.CONTENTS);
-        Widget[] rows = contents == null ? null : contents.getDynamicChildren();
+        var rows = contents == null ? null : contents.getDynamicChildren();
         // None green: drawn anew since the last frame, with the game's scroll.
         boolean drawn = rows == null || Arrays.stream(rows).noneMatch(row -> row != null && row.getTextColor() == GREEN);
         boolean sameCode = codes.get(0).equals(scrolledTo);

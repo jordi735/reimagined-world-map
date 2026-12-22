@@ -10,7 +10,7 @@ import java.util.stream.*;
  * {@link BankDetour} (setting), as {@link #plus}. Immutable.
  */
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
-final class ItemSnapshot {
+class ItemSnapshot {
     /** Compiled once: a split on a pattern compiles it on every call, and requests check hundreds of columns. */
     static final Pattern ALL = Pattern.compile("&&");
     static final Pattern ANY = Pattern.compile("\\|\\|");

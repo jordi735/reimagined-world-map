@@ -1,7 +1,7 @@
 package com.hdmapreforged;
 
 /** Instances whose template copies a place on the map (the map version's copies): their tiles as that place's. */
-final class InstanceCopies {
+class InstanceCopies {
     /** The place's tile for a template tile ({@code x y plane}), or null when no known copy holds it. */
     static int[] place(int x, int y, int plane) {
         return shift(x, y, plane, true);

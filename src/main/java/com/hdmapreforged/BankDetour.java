@@ -16,7 +16,7 @@ import lombok.*;
  * too. Taken instead of the way with what is carried only when it gets there notably sooner, or only it gets there.
  */
 @RequiredArgsConstructor
-final class BankDetour {
+class BankDetour {
     /** How a step's detail starts when it needs something only the bank has (RouteSource names it). */
     static final String FROM_BANK = "From the bank: ";
 
@@ -186,7 +186,7 @@ final class BankDetour {
      * west, east, south, north, then the diagonals, so not always the nearest side), else the first.
      */
     static int stand(CollisionMap map, GameWalk.Shut shut, int[] stands, int point) {
-        int[] walk = GameWalk.path(map, shut, point, stands);
+        var walk = GameWalk.path(map, shut, point, stands);
         return walk == null ? stands[0] : walk[walk.length - 1];
     }
 
@@ -219,13 +219,13 @@ final class BankDetour {
             if (e.from >= 0 && (e.kind == Edge.Kind.TELEPORT || HousePlan.contains(e.from)
                 && !HousePlan.contains(e.to))) {
                 int enter = start >= 0 && !HousePlan.contains(start) ? Integer.MAX_VALUE / 4 : 0;
-                for (int[] i : in) {
+                for (var i : in) {
                     enter = Math.min(enter, i[1] + distance(i[0], e.from) * Pathfinder.RUN);
                 }
                 from.add(new int[]{e.to, e.cost + (e.kind == Edge.Kind.TELEPORT ? OUT_OF_HOUSE : enter)});
             }
         }
-        long[] guessed = new long[places.length];
+        var guessed = new long[places.length];
         for (int i = 0; i < places.length; i++) {
             guessed[i] = (long) guess(from, places[i]) << 32 | i;
         }

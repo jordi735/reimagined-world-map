@@ -159,7 +159,7 @@ class MapScreen extends JPanel implements Listener {
     /** Null until the route feature is set up. */
     TourPanel tours;
 
-    static final Color ROUTES_OPEN = new Color(60, 66, 44, 235);
+    static final Color ROUTES_OPEN = new Color(0xeb3c422c, true);
 
     void setTours(TourPanel.Actions actions) {
         boolean first = tours == null;

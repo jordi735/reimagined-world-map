@@ -176,7 +176,7 @@ class PoiIcons {
     /** ARGB pixels by row, avoiding a colour conversion per pixel and a second whole image in memory. */
     static BufferedImage raster(int width, int height, IntBinaryOperator pixel) {
         var image = new BufferedImage(width, height, TYPE_INT_ARGB);
-        int[] row = new int[width];
+        var row = new int[width];
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
                 row[x] = pixel.applyAsInt(x, y);
@@ -197,7 +197,7 @@ class PoiIcons {
     }
 
     static final Map<BufferedImage, BufferedImage> LOCKED_SPRITES = Collections.synchronizedMap(new WeakHashMap<>());
-    static final Color LOCKED = new Color(230, 20, 20);
+    static final Color LOCKED = new Color(0xe61414);
 
     /** Screen pixels per unit, clamped to a sane range; shared with {@link TextSprites}. */
     static double device(AffineTransform transform) {
@@ -291,8 +291,8 @@ class PoiIcons {
     }
 
     /** The rings of {@link #paintCached}'s emphasis: none, the selected's yellow, the hovered's white. */
-    static final Color[] RINGS = {null, PlayerMarker.YELLOW, new Color(255, 255, 255, 210)};
-    static final Color RING_EDGE = new Color(0, 0, 0, 150);
+    static final Color[] RINGS = {null, PlayerMarker.YELLOW, new Color(0xd2ffffff, true)};
+    static final Color RING_EDGE = new Color(0x96000000, true);
     static final Map<List<Object>, BufferedImage> OUTLINES = Collections.synchronizedMap(new HashMap<>());
 
     /**
@@ -396,9 +396,7 @@ class PoiIcons {
     static void glyph(Graphics2D g, String name, double x, double y) {
         var before = g.getTransform();
         g.translate(x, y);
-        for (var command : GLYPHS.get(name)) {
-            command.accept(g);
-        }
+        GLYPHS.get(name).forEach(command -> command.accept(g));
         g.setTransform(before);
     }
 }

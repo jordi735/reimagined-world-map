@@ -3,7 +3,7 @@ package com.hdmapreforged;
 import static java.lang.Math.*;
 
 /** How far a dungeon, cave or room reaches on its floor, to fit the map to the dungeon one enters. */
-final class WalkableArea {
+class WalkableArea {
 
     /** {minX, minY, maxX, maxY} of the tiles walkable from a point, or null when none or over {@code limit} tiles. */
     static int[] bounds(CollisionMap map, int x, int y, int z, int limit) {

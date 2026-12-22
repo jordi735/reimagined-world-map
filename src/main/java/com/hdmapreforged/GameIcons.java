@@ -35,7 +35,7 @@ class GameIcons {
                 if (config == null && waiting(client)) {
                     return false;
                 }
-                BufferedImage image = config == null ? null : icon(config);
+                var image = config == null ? null : icon(config);
                 if (image != null) {
                     // A picture of ours put meanwhile on the Swing thread (the fairy rings') stays.
                     ELEMENT_SPRITES.putIfAbsent(id, image);
@@ -62,7 +62,7 @@ class GameIcons {
 
     static BufferedImage icon(MapElementConfig config) {
         var pixels = config.getMapIcon(false);
-        BufferedImage image = pixels == null ? null : pixels.toBufferedImage();
+        var image = pixels == null ? null : pixels.toBufferedImage();
         return image != null && image.getWidth() > 0 && image.getHeight() > 0 ? image : null;
     }
 

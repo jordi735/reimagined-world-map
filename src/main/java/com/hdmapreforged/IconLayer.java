@@ -154,9 +154,7 @@ class IconLayer implements MapView.Overlay, MapView.HitLayer {
                 }
             }
         }
-        for (var icon : last) {
-            paintIcon(g, projection, icon, px, drawn);
-        }
+        last.forEach(icon -> paintIcon(g, projection, icon, px, drawn));
         if (later) {
             view.repaint();
         }

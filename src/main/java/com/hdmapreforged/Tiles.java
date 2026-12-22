@@ -1,7 +1,7 @@
 package com.hdmapreforged;
 
 /** Route graph nodes as ints: a game tile, or with {@link #SEA} set a 4×4 block of sea tiles on the ground floor. */
-final class Tiles {
+class Tiles {
     static final int SEA = 1 << 30, CELL = 4;
 
     static int pack(int x, int y, int z) {

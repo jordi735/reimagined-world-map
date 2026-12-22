@@ -22,7 +22,7 @@ import lombok.extern.slf4j.*;
 @Slf4j
 @RequiredArgsConstructor
 @Accessors(fluent = true)
-final class RouteController {
+class RouteController {
     static final long FIRST_BACKOFF_MS = 3_000, MAX_BACKOFF_MS = 60_000;
     static final int MAX_AUTOMATIC = 6;
     /** Tiles from the route before the player counts as having left it: 10 away, as Shortest Path. */

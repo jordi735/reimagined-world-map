@@ -7,7 +7,7 @@ import lombok.*;
 /** Immutable; {@code withX}: the same with another field. */
 @With
 @AllArgsConstructor
-final class RouteRequest {
+class RouteRequest {
     /**
      * Past it the search stops where it is, without a verdict. A flood of the world is about 1.7 million nodes (and
      * the search table about 100 MB), which only a far trip with no way there at all still takes: a target shut off

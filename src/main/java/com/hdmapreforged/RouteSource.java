@@ -25,14 +25,14 @@ import net.runelite.api.coords.*;
 
 /** The jumps a route may take for this player. Thread-safe: requests come from Swing and the extras thread. */
 @RequiredArgsConstructor
-final class RouteSource {
+class RouteSource {
     static final int SNAP = 5, DOCK_REACH = 18, PORT_RADIUS = 24;
     /** How far from its dock a port's boat lies, at most (Port Piscarilius: 34 tiles). */
     static final int BOAT_REACH = 40;
     static final Pattern SAILING = Pattern.compile("\\b(\\d{1,3})\\s+Sailing", Pattern.CASE_INSENSITIVE);
 
     @RequiredArgsConstructor
-    static final class Options {
+    static class Options {
         final boolean teleports;
         @With
         final boolean sailing;
@@ -52,7 +52,7 @@ final class RouteSource {
 
     /** Tiles a kind of trip must save to be taken (a teleport for a few tiles wastes runes); search weight only. */
     @RequiredArgsConstructor
-    static final class Saving {
+    static class Saving {
         static final Saving NONE = new Saving(0, 0, 0, 0, 0, 0);
 
         final int teleport, shortcut, transport, canoe, carpet, ship;
@@ -116,7 +116,7 @@ final class RouteSource {
     /** Extra tiles a teleport off one's boat must save when only a shipwright can bring it back, or nobody can. */
     static final int SHIPWRIGHT = 100, STRANDED = 300;
 
-    final class Call {
+    class Call {
         final Unlocks realUnlocks, missingLevels;
         final ItemSnapshot missingItems;
         /** What may be used: carried, and with the bank's items too. */
@@ -477,7 +477,7 @@ final class RouteSource {
             if (plan != null) {
                 plan.things.forEach((node, name) -> {
                     // Each side: the route takes the one the game walks to as it is clicked (Pathfinder.steps).
-                    int[] at = plan.approach(node);
+                    var at = plan.approach(node);
                     var out = new ArrayList<Edge>();
                     List<String> features = name.startsWith(NEXUS + ": ") ? stream(name.substring(NEXUS.length() + 2)
                         .split(", ")).map(place -> "nexus:" + place).collect(toList())
@@ -690,7 +690,7 @@ final class RouteSource {
      * where none.
      */
     static int booth(int stand) {
-        for (int[] row : tables().banks) {
+        for (var row : tables().banks) {
             if (row[1] == stand && stand >= 0 && row[2] >= 0) {
                 return row[2];
             }
@@ -700,7 +700,7 @@ final class RouteSource {
 
     /** Where to stand to use the bank whose icon is at {@code icon}: by each of its booths, else the icon itself. */
     static int[] bankStands(int icon) {
-        int[] stands = stream(tables().banks).filter(row -> row[0] == icon && row[1] >= 0)
+        var stands = stream(tables().banks).filter(row -> row[0] == icon && row[1] >= 0)
             .mapToInt(row -> row[1]).toArray();
         return stands.length > 0 ? stands : new int[]{icon};
     }

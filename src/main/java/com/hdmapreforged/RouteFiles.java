@@ -11,7 +11,7 @@ import java.util.zip.*;
  * The route planner's files (passages, the collision map, the tables) of a map version's route.zip from the map server,
  * so they are fixed without a plugin update; before one is given (tests, development tools) the classpath.
  */
-final class RouteFiles {
+class RouteFiles {
     /** Where the route tables lie on the classpath; a route.zip holds them by their file names alone. */
     static final String DIR = "/com/hdmapreforged/route/";
     static final int MAX_FILE_BYTES = 16 * 1024 * 1024, MAX_TOTAL_BYTES = 32 * 1024 * 1024, MAX_FILES = 100;

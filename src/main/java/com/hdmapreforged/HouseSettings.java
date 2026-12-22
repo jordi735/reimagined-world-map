@@ -4,7 +4,7 @@ import java.util.*;
 import java.util.stream.*;
 
 /** The house panel's choices to and from the house scan's words ("box:ornate", "glory", "xeric", "portal:Varrock"). */
-final class HouseSettings {
+class HouseSettings {
     static final String PORTAL = "portal:";
     static final String NEXUS = "nexus:";
     /** The jewellery box tiers, as in "box:ornate". */

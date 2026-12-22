@@ -4,8 +4,8 @@ package com.hdmapreforged;
  * Areas whose way out leads back to where one came from (the map version's return areas): the Rune essence mine's
  * portals return one to the wizard who sent one there, the Shipyard's portal to the shipwright.
  */
-final class ReturnAreas {
-    static final class Area {
+class ReturnAreas {
+    static class Area {
         String name;
         int minX, minY, maxX, maxY, plane;
         /** The exit objects' tiles, packed. */

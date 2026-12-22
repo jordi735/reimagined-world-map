@@ -21,7 +21,7 @@ public interface MapConfig extends Config {
     @ConfigSection(name = "Route", description = "Right-click the map for directions", position = 2)
     String route = "route";
 
-    @ConfigSection(name = "Own route planner", description = "Applies to Reimagined World Map routes", position = 3, closedByDefault = true)
+    @ConfigSection(name = "Own route planner", description = "For this plugin's routes", position = 3, closedByDefault = true)
     String planner = "planner";
 
     @ConfigSection(name = "Party", description = "Party members on the map",
@@ -99,7 +99,7 @@ public interface MapConfig extends Config {
         return "";
     }
 
-    @ConfigItem(keyName = "followPlayer", name = "Follow player", position = 0, section = map,
+    @ConfigItem(keyName = "followPlayer", name = "Follow player", section = map,
         description = "Drag to pause following")
     default boolean followPlayer() {
         return true;
@@ -112,19 +112,19 @@ public interface MapConfig extends Config {
     }
 
     @ConfigItem(keyName = "showRegions", name = "Kingdom names", position = 2, section = map,
-        description = "Show regions at low zoom")
+        description = "At low zoom")
     default boolean showRegions() {
         return true;
     }
 
     @ConfigItem(keyName = "showOceans", name = "Ocean names", position = 3, section = map,
-        description = "Show oceans at low zoom")
+        description = "At low zoom")
     default boolean showOceans() {
         return true;
     }
 
     @ConfigItem(keyName = "showSeas", name = "Sea names", position = 4, section = map,
-        description = "Show seas at medium zoom")
+        description = "At medium zoom")
     default boolean showSeas() {
         return true;
     }
@@ -132,7 +132,7 @@ public interface MapConfig extends Config {
     @Range(min = 10, max = 250)
     @Units("%")
     @ConfigItem(keyName = "zoomSpeed", name = "Scroll zoom speed", position = 7, section = map,
-        description = "Wheel and trackpad sensitivity (default 100%)")
+        description = "Wheel and trackpad")
     default int zoomSpeed() {
         return 100;
     }
@@ -140,7 +140,7 @@ public interface MapConfig extends Config {
     @Range(min = 50, max = 250)
     @Units("%")
     @ConfigItem(keyName = "objectiveSize", name = "Objective size", position = 8, section = map,
-        description = "Route arrows and markers from Quest Helper and other plugins")
+        description = "Route arrows and other plugins' markers")
     default int objectiveSize() {
         return 125;
     }
@@ -148,13 +148,13 @@ public interface MapConfig extends Config {
     @Range(min = 0, max = 8)
     @Units(" pt")
     @ConfigItem(keyName = "linkSize", name = "Map link font size", position = 9, section = map,
-        description = "Extra points for place and teleport links")
+        description = "Extra points")
     default int linkSize() {
         return 1;
     }
 
     @ConfigItem(keyName = "linkColor", name = "Map link colour", position = 10, section = map,
-        description = "Colour of place and teleport links")
+        description = "Also for teleports")
     default Color linkColor() {
         return SearchResults.LINK;
     }
@@ -216,7 +216,7 @@ public interface MapConfig extends Config {
         return false;
     }
 
-    @ConfigItem(keyName = "partyShowMembers", name = "Show party members", position = 0, section = friends,
+    @ConfigItem(keyName = "partyShowMembers", name = "Show party members", section = friends,
         description = "Join a party in RuneLite's Party panel")
     default boolean partyShowMembers() {
         return true;
@@ -229,7 +229,7 @@ public interface MapConfig extends Config {
     }
 
     @ConfigItem(keyName = "partyShareFight", name = "Share what I fight", position = 2, section = friends,
-        description = "Show your opponent and its health to your party")
+        description = "Your opponent and its health")
     default boolean partyShareFight() {
         return true;
     }
@@ -277,28 +277,24 @@ public interface MapConfig extends Config {
         }
     }
 
-    @ConfigItem(keyName = "routePlanner", name = "Route planner", position = 0, section = route,
+    @ConfigItem(keyName = "routePlanner", name = "Route planner", section = route,
         description = "Shortest Path requires its plugin")
     default RoutePlanner routePlanner() {
         return RoutePlanner.OWN;
     }
 
     @ConfigItem(keyName = "routeFollowPlugins", name = "Follow other plugins' directions", position = 17,
-        section = planner, description = "Show routes sent to Shortest Path by Quest Helper and others")
+        section = planner, description = "Such as Quest Helper's to Shortest Path")
     default boolean routeFollowPlugins() {
         return true;
     }
 
-    @RequiredArgsConstructor
+    /** RuneLite shows "Tiles" and "Lines" by their names. */
     enum RouteStyle {
-        TILES("Tiles"),
-        LINES("Lines"),
-        ARROWS("Lines with arrows");
-
-        final String name;
-
-        public String toString() {
-            return name;
+        TILES, LINES, ARROWS {
+            public String toString() {
+                return "Lines with arrows";
+            }
         }
     }
 
@@ -322,7 +318,7 @@ public interface MapConfig extends Config {
     }
 
     @ConfigItem(keyName = "routeJumpColor", name = "Teleport colour", position = 4, section = route,
-        description = "Colour of teleports, transports and passages")
+        description = "Also transports and passages")
     default Color routeJumpColor() {
         return RouteFeature.JUMP;
     }
@@ -354,7 +350,7 @@ public interface MapConfig extends Config {
     }
 
     @ConfigItem(keyName = "routeItems", name = "Highlight route items", position = 9, section = route,
-        description = "Mark items, spells, teleport choices, jewellery box buttons and bank withdrawals")
+        description = "Items, spells, teleport choices and what to take from the bank")
     default boolean routeItems() {
         return true;
     }
@@ -365,14 +361,14 @@ public interface MapConfig extends Config {
         return false;
     }
 
-    @ConfigItem(keyName = "routeTeleports", name = "Use teleports", position = 0, section = planner,
+    @ConfigItem(keyName = "routeTeleports", name = "Use teleports", section = planner,
         description = "Use available items and runes")
     default boolean routeTeleports() {
         return true;
     }
 
     @ConfigItem(keyName = "routeSailing", name = "Sail my boat", position = 1, section = planner,
-        description = "Requires Pandemonium and sufficient Sailing")
+        description = "Needs Pandemonium and the Sailing level")
     default boolean routeSailing() {
         return true;
     }
@@ -398,7 +394,7 @@ public interface MapConfig extends Config {
     @Range(max = 500)
     @Units(" tiles")
     @ConfigItem(keyName = "routeSaveBoatTeleport", name = "Teleport from boat if it saves", position = 15,
-        section = planner, description = "Minimum saved sailing distance, higher if returning is difficult")
+        section = planner, description = "Tiles it must save, more if returning is difficult")
     default int routeSaveBoatTeleport() {
         return 150;
     }
@@ -422,7 +418,7 @@ public interface MapConfig extends Config {
     }
 
     @ConfigItem(keyName = "routeBankTeleports", name = "Teleports from the bank", position = 6, section = planner,
-        description = "Remember bank items and suggest faster routes via a bank")
+        description = "Faster routes via your remembered bank")
     default boolean routeBankTeleports() {
         return true;
     }
@@ -448,7 +444,7 @@ public interface MapConfig extends Config {
     @Range(max = 500)
     @Units(" tiles")
     @ConfigItem(keyName = "routeSaveTeleport", name = "Teleport if it saves", position = 10, section = planner,
-        description = "Minimum running distance saved")
+        description = "Tiles it must save")
     default int routeSaveTeleport() {
         return 10;
     }
@@ -464,7 +460,7 @@ public interface MapConfig extends Config {
     @Range(max = 500)
     @Units(" tiles")
     @ConfigItem(keyName = "routeSaveTransport", name = "Transport if it saves", position = 12, section = planner,
-        description = "Minimum savings for rings, trees and gliders")
+        description = "Rings, trees and gliders")
     default int routeSaveTransport() {
         return 5;
     }
@@ -496,7 +492,7 @@ public interface MapConfig extends Config {
     @Range(max = 500)
     @Units(" tiles")
     @ConfigItem(keyName = "routeSaveBank", name = "Bank if it saves", position = 16, section = planner,
-        description = "Tiles the bank must save")
+        description = "Tiles it must save")
     default int routeSaveBank() {
         return 20;
     }

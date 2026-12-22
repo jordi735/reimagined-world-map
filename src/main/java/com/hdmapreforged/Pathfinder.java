@@ -1,5 +1,6 @@
 package com.hdmapreforged;
 
+import com.google.common.primitives.Ints;
 import static com.hdmapreforged.GameWalk.*;
 import static java.util.Collections.*;
 import static java.util.stream.Collectors.*;
@@ -24,7 +25,7 @@ import lombok.*;
  * instance) is proved out of reach after its own small area instead of after the whole world. Thread-safe: each search
  * keeps its own state; the maps are immutable (one's house is swapped whole).
  */
-final class Pathfinder {
+class Pathfinder {
     /** Half ticks. */
     static final int RUN = 1, WALK = 2, DOOR = 2;
     /** Vines, jungle or a web: needs a tool, so walking around is better. */
@@ -143,7 +144,7 @@ final class Pathfinder {
      */
     static int flood(CollisionMap map, int node, IntPredicate way, int limit, int steps) {
         // Run for many tiles: no boxing.
-        int[] queue = new int[min(limit, 1 << 16)];
+        var queue = new int[min(limit, 1 << 16)];
         var seen = new IntMap(min(2 * limit, 1 << 17));
         queue[0] = node;
         seen.put(node, 0);
@@ -402,7 +403,7 @@ final class Pathfinder {
         // Back from the goal, in turns with the search: once it runs out, the goal is in reach from exactly what it
         // flooded. No goal (no ground near the target): out of reach from anywhere.
         var back = goal >= 0 ? new Backward(goal, all, requestOffset, request, avoid) : null;
-        Reached proof = goal >= 0 ? null : new Reached(new NodeSet(), true);
+        var proof = goal >= 0 ? null : new Reached(new NodeSet(), true);
         int stopAt = goal >= 0 ? Integer.MAX_VALUE : NEAREST_NODES, best = -1;
         long bestScore = Long.MAX_VALUE;
         int popped = 0;
@@ -483,7 +484,7 @@ final class Pathfinder {
         // Tried everything, or proved from the goal's side: what was reached (or not) tells where else the target is out
         // of reach.
         boolean tried = !limited && open.size == 0, exhausted = found < 0 && (proof != null || tried);
-        Reached reached = found >= 0 ? null : tried ? new Reached(nodes.reached(), false) : proof;
+        var reached = found >= 0 ? null : tried ? new Reached(nodes.reached(), false) : proof;
         int end = found >= 0 ? found : best;
         var steps = end < 0 ? List.<Step>of() : steps(nodes, all, startOffset, end, found >= 0 ? target : -1, avoid);
         var route = end < 0 ? new Route(NONE, steps, 0, target, -1, exhausted, limited, popped, reached)
@@ -505,7 +506,7 @@ final class Pathfinder {
      * sailing, passages, the request's jumps), a turn at a time. Done, it holds them all: the goal is in reach from the
      * start or a teleport's landing only if they are in it.
      */
-    final class Backward {
+    class Backward {
         final NodeSet seen = new NodeSet();
         int[] queue = new int[TURN];
         int head, tail;
@@ -674,14 +675,14 @@ final class Pathfinder {
         reverse(reversed);
         int x = x(target), y = y(target), z = z(target);
         // A target one cannot stand on (a ladder clicked on the map): the free tiles beside it with no wall between.
-        int[] beside = target < 0 || isSea(target) || map.walkable(x, y, z) ? new int[0] : IntStream.range(0, 4)
+        var beside = target < 0 || isSea(target) || map.walkable(x, y, z) ? new int[0] : IntStream.range(0, 4)
             .filter(d -> map.walkable(x + DX[d], y + DY[d], z) && map.straightOpen(x + DX[d], y + DY[d], z, -DX[d], -DY[d]))
             .map(d -> pack(x + DX[d], y + DY[d], z)).toArray();
         for (int i = 1; i <= reversed.size(); i++) {
             // Where the game walks as a passage (its sides) or that target is clicked where the walk to it starts.
             var walk = reversed.get(i - 1);
             var jump = i < reversed.size() ? reversed.get(i) : null;
-            int[] game = walk.kind != Step.Kind.WALK ? null : path(map, shut, walk.first(), jump == null ? beside
+            var game = walk.kind != Step.Kind.WALK ? null : path(map, shut, walk.first(), jump == null ? beside
                 : all.stream().filter(e -> e.from >= 0 && e.to == jump.last() && Objects.equals(e.name, jump.name))
                 .mapToInt(e -> e.from).toArray());
             // Not onto an obstacle the planned walk went round: in the game it blocks until it is cut.
@@ -713,7 +714,7 @@ final class Pathfinder {
                 out.add(sea(ax + (int) round(dx * k / (double) steps), ay + (int) round(dy * k / (double) steps)));
             }
         }
-        return out.stream().mapToInt(Integer::intValue).toArray();
+        return Ints.toArray(out);
     }
 
     /** Whether the line from block a to b, looked at {@code per} times a block, crosses only sea up to level most. */
@@ -728,7 +729,7 @@ final class Pathfinder {
     /** {@code run} is collected backwards. */
     void flush(List<Step> reversed, List<Integer> run, NodeTable nodes, Shut shut) {
         if (run.size() >= 2) {
-            int[] points = new int[run.size()];
+            var points = new int[run.size()];
             for (int i = 0; i < points.length; i++) {
                 points[i] = run.get(points.length - 1 - i);
             }
@@ -778,7 +779,7 @@ final class Pathfinder {
 
     /** Folded distance, or via a jump's backward-searched bound; jump bounds cached per 8×8 block. */
     @RequiredArgsConstructor
-    static final class Heuristic {
+    static class Heuristic {
         final int goal;
         /** What a tile walked costs at least. */
         final int scale;
@@ -789,8 +790,8 @@ final class Pathfinder {
         /** Per jump origin, the least cost from there to the goal by jumps, walking between them as the crow flies. */
         static int[][] bounds(List<Edge> jumps, int goal, int scale) {
             int n = jumps.size();
-            long[] bound = new long[n];
-            boolean[] done = new boolean[n];
+            var bound = new long[n];
+            var done = new boolean[n];
             int[] from = new int[n], to = new int[n], cost = new int[n];
             for (int i = 0; i < n; i++) {
                 var e = jumps.get(i);
@@ -818,8 +819,8 @@ final class Pathfinder {
             for (int i = 0; i < n; i++) {
                 byOrigin.merge(from[i], (int) min(Integer.MAX_VALUE, bound[i]), Math::min);
             }
-            return new int[][]{byOrigin.keySet().stream().mapToInt(Integer::intValue).toArray(),
-                byOrigin.values().stream().mapToInt(Integer::intValue).toArray()};
+            return new int[][]{Ints.toArray(byOrigin.keySet()),
+                Ints.toArray(byOrigin.values())};
         }
 
         int h(int node) {
@@ -851,7 +852,7 @@ final class Pathfinder {
     }
 
     /** A binary min-heap of longs (priority in the high bits, node in the low bits). */
-    static final class LongHeap {
+    static class LongHeap {
         long[] items = new long[1024];
         int size;
 

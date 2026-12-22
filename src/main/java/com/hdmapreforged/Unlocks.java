@@ -1,5 +1,6 @@
 package com.hdmapreforged;
 
+import com.google.common.primitives.Ints;
 import static java.util.Locale.ROOT;
 import static net.runelite.api.gameval.VarPlayerID.*;
 
@@ -16,7 +17,7 @@ import net.runelite.api.*;
  * judge counts as met, so icons are only hidden when a requirement is certainly missing.
  */
 @EqualsAndHashCode(exclude = "usable")
-final class Unlocks {
+class Unlocks {
     /** A varbit condition ("4070=0"), or a varp one with a p ("p4130>11999"). */
     static final Pattern VAR = Pattern.compile("(p?)(\\d+)([=<>&^])(\\d+)");
 
@@ -33,7 +34,7 @@ final class Unlocks {
     static final int HOME_WAIT = 30, MINIGAME_WAIT = 20;
 
     /** The quests, varbits and varps the loaded requirements name, worked out once per data load. */
-    static final class Watched {
+    static class Watched {
         final Set<Quest> quests = new LinkedHashSet<>();
         /** Sorted. */
         final int[] varbits, varps;
@@ -51,8 +52,8 @@ final class Unlocks {
             // Not named by any table: fairy rings without a staff (RouteSource.carried).
             ids.add(LUMBRIDGE_ELITE);
             names.forEach(this::add);
-            varbits = ids.stream().mapToInt(Integer::intValue).toArray();
-            varps = varpIds.stream().mapToInt(Integer::intValue).toArray();
+            varbits = Ints.toArray(ids);
+            varps = Ints.toArray(varpIds);
         }
 
         void add(String name) {

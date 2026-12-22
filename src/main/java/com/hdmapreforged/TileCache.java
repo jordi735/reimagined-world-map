@@ -448,7 +448,7 @@ class TileCache {
         synchronized (this) {
             current = missing.contains(key) || failed.containsKey(key) || loading.contains(key) ? null : version;
         }
-        BufferedImage image = current == null ? null : readCached(file(current, key), under(key));
+        var image = current == null ? null : readCached(file(current, key), under(key));
         if (image != null) {
             synchronized (this) {
                 if (current.equals(version)) {
@@ -474,7 +474,7 @@ class TileCache {
             return null;
         }
         try {
-            BufferedImage image = bytes == null ? null : decode(bytes, under);
+            var image = bytes == null ? null : decode(bytes, under);
             if (image != null) {
                 return image;
             }
@@ -493,7 +493,7 @@ class TileCache {
             }
             var previous = fallbackVersion;
             var old = previous == null ? null : file(previous, key);
-            BufferedImage stale = old == null ? null : readCached(old, under(key));
+            var stale = old == null ? null : readCached(old, under(key));
             if (stale != null) {
                 showStale(key, started, stale);
             }
@@ -665,7 +665,7 @@ class TileCache {
      * filled with {@code under} when given ({@link #under}).
      */
     static BufferedImage decode(byte[] bytes, Color under) throws IOException {
-        BufferedImage source = readImage(bytes, (width, height) -> width == TILE_SIZE && height == TILE_SIZE);
+        var source = readImage(bytes, (width, height) -> width == TILE_SIZE && height == TILE_SIZE);
         if (source == null) {
             return null;
         }

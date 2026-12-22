@@ -10,7 +10,7 @@ import lombok.*;
 /** The result of a search: the steps, and how the target was reached (or why not). */
 @With(PACKAGE)
 @AllArgsConstructor(access = PRIVATE)
-final class Route {
+class Route {
     enum Outcome {
         FOUND,
         NEAREST,
@@ -19,7 +19,7 @@ final class Route {
     }
 
     @AllArgsConstructor
-    static final class Obstacle {
+    static class Obstacle {
         final int at;
         /** "Chop-down Vines (bring an axe)", with what it takes ("an axe"). */
         final String text, tool;
@@ -32,7 +32,7 @@ final class Route {
     @AllArgsConstructor
     @NoArgsConstructor(force = true)
     @With(PACKAGE)
-    static final class Said {
+    static class Said {
         static final Said NONE = new Said();
 
         /** What the player lacks ("45 Sailing, 3200 × Coins"), as "You lack: " says it; else null. */
@@ -69,7 +69,7 @@ final class Route {
 
     @With(PACKAGE)
     @AllArgsConstructor
-    static final class Step {
+    static class Step {
         enum Kind {
             WALK, SAIL, STAIRS, ENTRANCE, TELEPORT, TRANSPORT, SHIP, BOARD, DISEMBARK, HOUSE,
             /** Take from the bank what the steps after it need ({@link BankDetour}): both points the bank's tile. */
@@ -217,7 +217,7 @@ final class Route {
                 var obstaclesLeft = step.obstacles.stream()
                     .filter(o -> Arrays.stream(rest).anyMatch(p -> p == o.at)).collect(Collectors.toList());
                 int cut = bestIndex;
-                int[] doorsLeft = Arrays.stream(step.doors).filter(k -> k > cut).map(k -> k - cut).toArray();
+                var doorsLeft = Arrays.stream(step.doors).filter(k -> k > cut).map(k -> k - cut).toArray();
                 // A walk's detail names its obstacles: only those still ahead.
                 String detail = step.kind != Step.Kind.WALK ? step.detail : obstaclesLeft.isEmpty() ? null
                     : obstaclesLeft.stream().map(o -> o.text).distinct().collect(Collectors.joining("; "));

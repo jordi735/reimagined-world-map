@@ -23,11 +23,11 @@ import net.runelite.api.*;
  * thread only.
  */
 class BigWindow {
-    static final Color GRIP_DOTS = new Color(255, 255, 255, 90);
+    static final Color GRIP_DOTS = new Color(0x5affffff, true);
     static final int EDGE = 8;
     /** Thicker than the sides: easy to take hold of. */
     static final int BOTTOM = 12, MIN_WIDTH = 320, MIN_HEIGHT = 240;
-    static final Color FRAME = new Color(30, 32, 37);
+    static final Color FRAME = new Color(0x1e2025);
     /** By the edges a point is on (see edgesAt). */
     static final int[] CURSORS = {DEFAULT_CURSOR, W_RESIZE_CURSOR, E_RESIZE_CURSOR,
         DEFAULT_CURSOR, N_RESIZE_CURSOR, NW_RESIZE_CURSOR, NE_RESIZE_CURSOR,
@@ -244,7 +244,7 @@ class BigWindow {
             }
         };
         root.setBackground(FRAME);
-        root.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(new Color(255, 255, 255, 40)),
+        root.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(new Color(0x28ffffff, true)),
             BorderFactory.createEmptyBorder(0, EDGE - 1, BOTTOM - 1, EDGE - 1)));
         root.add(new Grip(), BorderLayout.NORTH);
         root.add(screen, BorderLayout.CENTER);

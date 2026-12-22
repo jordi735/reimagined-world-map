@@ -9,7 +9,7 @@ import java.util.*;
  * Walking the way the game walks: a breadth-first search over 128×128 tiles around the player with directions in a
  * fixed order, so the drawn route lies on the tiles the player really walks.
  */
-final class GameWalk {
+class GameWalk {
     static final int HALF = 64;
     /** Well inside the search area. */
     static final int PIECE = 48;
@@ -35,7 +35,7 @@ final class GameWalk {
             return points;
         }
         // A replacement may shorten the walk, never lengthen it.
-        int[] out = points.clone();
+        var out = points.clone();
         int n = 1;
         int i = 0;
         while (i < points.length - 1) {
@@ -71,7 +71,7 @@ final class GameWalk {
         if (points.length < 3 || isSea(points[0])) {
             return points;
         }
-        int[] out = points.clone();
+        var out = points.clone();
         for (int i = 0; i < points.length - 2; i++) {
             for (int j = min(points.length - 1, i + RUN); j > i + 1; j--) {
                 var run = runs(map, shut, points, i, j);
@@ -99,7 +99,7 @@ final class GameWalk {
         int diagonal = min(abs(dx), abs(dy)), sx = Integer.signum(dx), sy = Integer.signum(dy);
         // The straight run goes along the longer axis.
         int ax = abs(dx) > abs(dy) ? sx : 0, ay = abs(dx) > abs(dy) ? 0 : sy;
-        int[] path = new int[steps + 1];
+        var path = new int[steps + 1];
         path[0] = from;
         int x = x(from), y = y(from);
         for (int k = 0; k < steps; k++) {
@@ -146,7 +146,7 @@ final class GameWalk {
      */
     static int[] path(CollisionMap map, Shut shut, int from, int[] goals) {
         int z = z(from), ox = x(from) - HALF, oy = y(from) - HALF, size = HALF * 2;
-        boolean[] wanted = new boolean[size * size];
+        var wanted = new boolean[size * size];
         boolean any = false;
         for (int to : goals) {
             int tx = x(to) - ox, ty = y(to) - oy;
@@ -160,12 +160,12 @@ final class GameWalk {
             return null;
         }
         // Direction each tile was reached from; -1 not reached.
-        byte[] via = new byte[size * size];
+        var via = new byte[size * size];
         Arrays.fill(via, (byte) -1);
         int start = HALF * size + HALF;
         via[start] = 8;
         // Each tile is queued once: no boxing, as the walk is searched many times a route.
-        int[] queue = new int[size * size];
+        var queue = new int[size * size];
         int head = 0, tail = 0;
         queue[tail++] = start;
         int goal = wanted[start] ? start : -1;
@@ -196,7 +196,7 @@ final class GameWalk {
             int d = via[cell];
             cell -= DY[d] * size + DX[d];
         }
-        int[] path = new int[n + 1];
+        var path = new int[n + 1];
         path[0] = from;
         for (int k = 0; k < n; k++) {
             path[n - k] = pack(queue[k] % size + ox, queue[k] / size + oy, z);

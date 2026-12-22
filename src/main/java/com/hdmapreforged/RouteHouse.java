@@ -191,13 +191,13 @@ public final class RouteHouse {
         var scene = view.getScene().getTiles();
         var collision = view.getCollisionMaps();
         // Moved to the house's own place (houseX/houseY): the scene is centred on where one stood as it loaded.
-        byte[][] placed = new byte[4][SIZE * SIZE];
+        var placed = new byte[4][SIZE * SIZE];
         var things = new LinkedHashMap<Integer, String>();
         // Definitions and feature rules repeat across many tiles. Keep the results for this scan only,
         // since a doorway or a portal may have changed form by the next visit.
         var names = new HashMap<Integer, String>();
         var features = new LinkedHashMap<String, String>();
-        long appearance = 1;
+        appearance = 1;
         for (int z = 0; z < 4; z++) {
             var flags = collision == null || collision[z] == null ? new int[0][] : collision[z].getFlags();
             for (int x = max(0, dx); x < min(SIZE, SIZE + dx); x++) {
@@ -218,11 +218,9 @@ public final class RouteHouse {
                     // This fingerprint is for the picture only. Routing always compares the complete plan.
                     // Use plan coordinates, as the same house can load elsewhere in the scene on each visit.
                     if (paint != null || model != null) {
-                        appearance = PRIME * appearance + node;
-                        appearance = PRIME * appearance + (paint != null ? paint.getRBG() : model.getModelOverlay());
+                        mix(node, paint != null ? paint.getRBG() : model.getModelOverlay());
                         if (model != null) {
-                            appearance = PRIME * appearance + model.getModelUnderlay();
-                            appearance = PRIME * appearance + 4 * model.getShape() + model.getRotation();
+                            mix(model.getModelUnderlay(), 4 * model.getShape() + model.getRotation());
                         }
                     }
                     var standing = tile.getGameObjects();
@@ -242,9 +240,7 @@ public final class RouteHouse {
                             continue;
                         }
                         int id = object.getId();
-                        appearance = PRIME * appearance + node;
-                        appearance = PRIME * appearance + id;
-                        appearance = PRIME * appearance + (object instanceof GameObject ? ((GameObject) object).getConfig()
+                        mix(node, id, object instanceof GameObject ? ((GameObject) object).getConfig()
                             : object instanceof WallObject ? ((WallObject) object).getConfig()
                             : object instanceof GroundObject ? ((GroundObject) object).getConfig()
                             : ((DecorativeObject) object).getConfig());
@@ -253,7 +249,7 @@ public final class RouteHouse {
                         if (name.isEmpty()) {
                             continue;
                         }
-                        appearance = PRIME * appearance + name.hashCode();
+                        mix(name.hashCode());
                         var lower = name.toLowerCase(Locale.ROOT);
                         if (lower.endsWith(" space")) {
                             // Building mode's empty spaces (its varbit can come before the normal house loads).
@@ -308,7 +304,7 @@ public final class RouteHouse {
         boolean sameFloor = previous != null && Arrays.deepEquals(previous.tiles, placed);
         if (!sameFloor || lastAppearance == null || appearance != lastAppearance) {
             lastAppearance = null;
-            drawHouse(placed, dx, dy, appearance);
+            drawHouse(placed, dx, dy);
         }
         if (!sameFloor || previous.arrival != arrival || !previous.things.equals(things)) {
             var seen = new HousePlan(placed, things, arrival);
@@ -318,6 +314,15 @@ public final class RouteHouse {
         house.takeChanged();
         if (!houseFeatures.equals(house.features())) {
             writeHouse(house.features());
+        }
+    }
+
+    /** What the scan now has seen, for the picture. Client thread. */
+    long appearance;
+
+    void mix(int... seen) {
+        for (int value : seen) {
+            appearance = PRIME * appearance + value;
         }
     }
 
@@ -346,7 +351,7 @@ public final class RouteHouse {
         });
     }
 
-    void drawHouse(byte[][] placed, int dx, int dy, long appearance) {
+    void drawHouse(byte[][] placed, int dx, int dy) {
         // The game's own minimap of each floor (only floors the house has: each picture is drawn for the whole scene).
         var drawn = new BufferedImage[4];
         boolean occupied = false;
@@ -354,7 +359,7 @@ public final class RouteHouse {
             var floor = placed[z];
             if (IntStream.range(0, floor.length).anyMatch(i -> (floor[i] & 1) != 0)) {
                 var minimap = routes.client.drawInstanceMap(z);
-                int[] pixels = minimap == null ? null : minimap.getPixels();
+                var pixels = minimap == null ? null : minimap.getPixels();
                 occupied = true;
                 // One bulk RGB copy on the client thread. No per-pixel conversion or game objects on the worker.
                 int w = pixels == null ? 0 : minimap.getWidth(), h = pixels == null ? 0 : minimap.getHeight();
@@ -667,7 +672,7 @@ public final class RouteHouse {
         panel.add(label(t(seen == null ? "houseUnseen" : "houseSeen"), width, gray));
         var box = new JComboBox<String>(t("houseBoxes").split("\\|"));
         box.setSelectedIndex(Arrays.asList(BOXES).indexOf(box(now)));
-        String[] amulets = t("houseAmulets").split("\\|");
+        var amulets = t("houseAmulets").split("\\|");
         var mounted = IntStream.range(0, amulets.length).mapToObj(i -> new JCheckBox(amulets[i],
             now.contains(MOUNTED[i]))).toArray(JCheckBox[]::new);
         var garden = new JComboBox<String>(t("houseGardens").split("\\|"));

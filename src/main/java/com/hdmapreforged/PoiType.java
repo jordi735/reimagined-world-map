@@ -26,7 +26,7 @@ enum PoiType {
     final int saving;
 
     PoiType() {
-        String[] cells = Rows.BY_TYPE.get(name());
+        var cells = Rows.BY_TYPE.get(name());
         displayName = cells[1];
         layer = Layer.valueOf(cells[2]);
         color = new Color(Integer.parseInt(cells[3], 16));
@@ -37,7 +37,7 @@ enum PoiType {
     }
 
     /** The types' names, layers, colours and game icons, bundled (data/poi_types.tsv), then the keys'. */
-    static final class Rows {
+    static class Rows {
         static final Map<String, String[]> BY_TYPE = rows("data/poi_types.tsv");
         static final Map<String, String[]> TEXTS = rows("data/texts.tsv");
     }

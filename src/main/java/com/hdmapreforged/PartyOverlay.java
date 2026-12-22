@@ -22,7 +22,7 @@ class PartyOverlay implements MapView.Overlay {
     /** Distinct from the player's yellow and the icon colours. */
     static final Color[] COLORS = Arrays.stream(new int[]{0x40c8ff, 0xff69b4, 0x5ae678, 0xff8c3c, 0xaa82ff, 0x3ce6d2,
         0xff5a5a, 0xc8e650}).mapToObj(Color::new).toArray(Color[]::new);
-    static final Color LABEL_BACKGROUND = new Color(20, 20, 24, 200), INITIAL_INK = new Color(15, 15, 20);
+    static final Color LABEL_BACKGROUND = new Color(0xc8141418, true), INITIAL_INK = new Color(15, 15, 20);
     static final BasicStroke[] STROKES = {new BasicStroke(1f), new BasicStroke(2f), new BasicStroke(3f)};
     static final Font NAME_FONT = PlayerMarker.FONT, SMALL_FONT = MapView.SMALL_FONT;
 
@@ -99,8 +99,8 @@ class PartyOverlay implements MapView.Overlay {
         }
     }
 
-    static final Color UNTRADEABLE = new Color(240, 210, 120),
-        VAL_INSANE = new Color(255, 102, 178), VAL_HIGH = new Color(153, 255, 153), VAL_MED = new Color(102, 178, 255);
+    static final Color UNTRADEABLE = new Color(0xf0d278),
+        VAL_INSANE = new Color(0xff66b2), VAL_HIGH = new Color(0x99ff99), VAL_MED = new Color(0x66b2ff);
 
     /** "1.2M", "450K", as Ground Items writes values. */
     static String shortValue(long value) {
@@ -231,7 +231,7 @@ class PartyOverlay implements MapView.Overlay {
         });
     }
 
-    static final Color FOE = new Color(200, 50, 40), HEALTH = new Color(0, 200, 40), HEALTH_LOST = new Color(150, 20, 20);
+    static final Color FOE = new Color(0xc83228), HEALTH = new Color(0x00c828), HEALTH_LOST = new Color(0x961414);
     static final int FOE_BAR = 56;
 
     /**

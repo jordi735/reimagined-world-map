@@ -144,7 +144,7 @@ class MapPanel extends PluginPanel {
         for (var tour : saved) {
             boolean runs = tour.name.equals(running);
             var what = plural(tour.stops.size(), "stop");
-            toursHolder.add(entry(tour.name, runs ? "Running, " + what : what, runs ? new Color(120, 220, 140) : null,
+            toursHolder.add(entry(tour.name, runs ? "Running, " + what : what, runs ? new Color(0x78dc8c) : null,
                 t("t20"), () -> edit(tour)));
         }
         refresh(toursHolder);
@@ -162,7 +162,7 @@ class MapPanel extends PluginPanel {
         if (row.point == null) {
             return t("mpNoShare");
         }
-        Object[] known = placeNames.get(row.id);
+        var known = placeNames.get(row.id);
         // A name not found (the labels still loading) is asked again.
         if (known == null || known[1] == null || ((WorldPoint) known[0]).distanceTo(row.point) > 8) {
             known = new Object[]{row.point, placeName.apply(row.point)};

@@ -528,7 +528,7 @@ public class PartyMap {
     /** What one carries, wears and can do as it is now: whole when due, else what changed; null when nothing did. */
     HdMapPartyState state(int tick) {
         int[] quantities = new int[INVENTORY], levels = new int[SKILLS], boosted = new int[SKILLS];
-        int[] experience = new int[SKILLS];
+        var experience = new int[SKILLS];
         for (int k = 0; k < min(SKILL_VALUES.length, SKILLS); k++) {
             levels[k] = client.getRealSkillLevel(SKILL_VALUES[k]);
             boosted[k] = client.getBoostedSkillLevel(SKILL_VALUES[k]);
@@ -560,7 +560,7 @@ public class PartyMap {
 
     /** Item ids (-1 where empty) and quantities of a container, as many as {@code quantities} holds. */
     int[] items(int container, int[] quantities) {
-        int[] ids = new int[quantities.length];
+        var ids = new int[quantities.length];
         Arrays.fill(ids, -1);
         var items = client.getItemContainer(container);
         var all = items == null ? new Item[0] : items.getItems();

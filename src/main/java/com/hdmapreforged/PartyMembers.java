@@ -84,7 +84,7 @@ class PartyMembers {
 
         /** A whole message's, or a message's changes onto {@code before}. */
         Gear(HdMapPartyState message, Gear before, long at) {
-            int[][] parts = message.parts(message.whole() || before == null ? null : new int[][]{before.inventory,
+            var parts = message.parts(message.whole() || before == null ? null : new int[][]{before.inventory,
                 before.quantities, before.equipment, before.levels, before.boosted, before.experience});
             inventory = parts[0];
             quantities = parts[1];
@@ -164,7 +164,7 @@ class PartyMembers {
     /** What a member's experience became: the gain since last heard rises as drops and adds to the session. */
     synchronized void experience(long id, int[] now, long at) {
         var member = of(id);
-        int[] before = now == null ? null : member.experience;
+        var before = now == null ? null : member.experience;
         member.experience = now == null ? member.experience : now;
         if (before != null) {
             var list = member.drops;

@@ -12,7 +12,7 @@ import lombok.*;
  * whole), so any thread may read it.
  */
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
-final class CollisionMap {
+class CollisionMap {
     static final String RESOURCE = RouteFiles.DIR + "collision.zip";
     static final int MAGIC = 0x48444d43, WALK = 0, WALL_N = 64, WALL_E = 128, DOOR_N = 192, DOOR_E = 256, LAYERS = 320;
     static final int MAX_BIN_BYTES = 64 * 1024 * 1024, MAX_TABLE_BYTES = 16 * 1024 * 1024;
@@ -77,7 +77,7 @@ final class CollisionMap {
     }
 
     static long[] longs(DataInputStream in, int count) throws IOException {
-        long[] longs = new long[count];
+        var longs = new long[count];
         for (int j = 0; j < count; j++) {
             longs[j] = in.readLong();
         }

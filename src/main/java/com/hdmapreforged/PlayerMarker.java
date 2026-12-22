@@ -8,7 +8,7 @@ import java.awt.geom.*;
 
 /** The local player on the map as a yellow target, or an arrow at the view's edge when out of sight. */
 class PlayerMarker {
-    static final Color YELLOW = new Color(255, 214, 64), SHADOW = new Color(0, 0, 0, 170);
+    static final Color YELLOW = new Color(0xffd640), SHADOW = new Color(0xaa000000, true);
     static final Font FONT = new Font(Font.SANS_SERIF, Font.BOLD, 11);
 
     /** {@code otherFloor}: drawn fainter and dashed; {@code home}: in a box saying so, where the house stands. */
@@ -36,7 +36,7 @@ class PlayerMarker {
                 g.draw(new Line2D.Double(x + cos(a) * in, y + sin(a) * in, x + cos(a) * out, y + sin(a) * out));
             }
         }
-        g.setColor(otherFloor ? new Color(255, 214, 64, 150) : YELLOW);
+        g.setColor(otherFloor ? new Color(0x96ffd640, true) : YELLOW);
         g.fill(circle(x, y, 5.5));
         g.setColor(Color.BLACK);
         g.setStroke(new BasicStroke(2f));

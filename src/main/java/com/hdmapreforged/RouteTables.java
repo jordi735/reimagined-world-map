@@ -10,7 +10,7 @@ import java.util.stream.*;
  * lists, own ways, banks, ports, areas, and the jumps alike for every player (teleport landings, transport stops, gates,
  * sea passages: ends snapped to ground, named, priced), each with its needs, which {@link RouteSource} checks per player.
  */
-final class RouteTables {
+class RouteTables {
     static final String FILE = "tables.json";
 
     /** Lists of names (charged, house features, staff runes, jewellery box teleports...), by name. */
@@ -48,11 +48,11 @@ final class RouteTables {
     transient List<Needs> made = List.of();
 
     @lombok.AllArgsConstructor
-    static final class Choice {
+    static class Choice {
         final String action, option;
     }
 
-    static final class Jump {
+    static class Jump {
         /** The place's tile and type: with its name, the place it is a jump of. */
         int at;
         PoiType type;

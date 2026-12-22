@@ -50,7 +50,7 @@ class MapView extends JComponent {
 
     /** The map and sidebar both hit-test the shapes painted this frame, in paint order. */
     @RequiredArgsConstructor
-    static final class Clicks extends ArrayList<Control> {
+    static class Clicks extends ArrayList<Control> {
         final Predicate<RoundRectangle2D> hover;
 
         void add(RoundRectangle2D shape, Runnable action, String tooltip) {
@@ -95,8 +95,8 @@ class MapView extends JComponent {
         final String tooltip;
     }
 
-    static final Color CONTROL_FILL = new Color(22, 24, 28, 225), CONTROL_HOVER = new Color(52, 56, 64, 235);
-    static final Color CONTROL_EDGE = new Color(255, 255, 255, 45);
+    static final Color CONTROL_FILL = new Color(0xe116181c, true), CONTROL_HOVER = new Color(0xeb343840, true);
+    static final Color CONTROL_EDGE = new Color(0x2dffffff, true);
     static final Font CONTROL_FONT = new Font(SANS_SERIF, BOLD, 13);
     static final int CONTROL = 34;
 
@@ -111,18 +111,18 @@ class MapView extends JComponent {
     static final int MARGIN = 12;
 
     static final double MIN_ZOOM = -5, MAX_ZOOM = 6;
-    static final Color BACKGROUND = new Color(10, 12, 16), LABEL_BACKGROUND = new Color(16, 16, 20, 225);
+    static final Color BACKGROUND = new Color(10, 12, 16), LABEL_BACKGROUND = new Color(0xe1101014, true);
     static final Font LABEL_FONT = new Font(SANS_SERIF, BOLD, 12), SMALL_FONT = new Font(SANS_SERIF, PLAIN, 10);
     static final Color NOTICE_TEXT = new Color(200, 200, 200);
     static final BasicStroke THIN = new BasicStroke(1f);
     static final Font REGION_FONT = new Font(SERIF, BOLD, 17);
-    static final Color WILDERNESS_TEXT = new Color(255, 190, 180), WILDERNESS_STRONG = new Color(255, 70, 50, 210);
-    static final Color WILDERNESS_FAINT = new Color(255, 70, 50, 130);
+    static final Color WILDERNESS_TEXT = new Color(0xffbeb4), WILDERNESS_STRONG = new Color(0xd2ff4632, true);
+    static final Color WILDERNESS_FAINT = new Color(0x82ff4632, true);
     static final BasicStroke WILDERNESS_LINE = new BasicStroke(2f, CAP_BUTT, JOIN_MITER);
     static final BasicStroke WILDERNESS_DASHED = new BasicStroke(1f, CAP_BUTT, JOIN_MITER, 10f, new float[]{5f, 4f}, 0f);
-    static final Color REGION_COLOR = new Color(255, 236, 190);
+    static final Color REGION_COLOR = new Color(0xffecbe);
     /** The game's own colour of its oceans' names; its seas' are lighter here, unlike towns'. */
-    static final Color OCEAN_COLOR = new Color(0x1de0e0), SEA_COLOR = new Color(170, 225, 240);
+    static final Color OCEAN_COLOR = new Color(0x1de0e0), SEA_COLOR = new Color(0xaae1f0);
     /** The game's own colour of a floor's name ("Upper level") on a map drawing floors side by side. */
     static final Color FLOOR_COLOR = new Color(0xffff00);
     /** The game's small places ("Altar" in the Ourania Cave), in the game's small size. */
@@ -665,7 +665,7 @@ class MapView extends JComponent {
 
     /** A boat in the scene: its models seen from above and its south-west, south-east and north-west corners (tiles). */
     @RequiredArgsConstructor
-    static final class Boat {
+    static class Boat {
         /** Per face, north up in the deck's local units (128 a tile), the lower first: corners, height, colour. */
         final List<double[]> faces;
         /** Its deck's size in tiles. */
@@ -1279,9 +1279,7 @@ class MapView extends JComponent {
         }
         // Where nothing is loaded yet, a tile two levels coarser (one covers 16; zooming out further, the end's) shows the
         // view blurry at once.
-        for (var coarse : standIns) {
-            tiles.get(coarse);
-        }
+        standIns.forEach(tiles::get);
         standIns.clear();
         tiles.endFrame();
         // Scaled copies are made a few a frame, so the end of a zoom has no hitch: paint again until all are there.
@@ -1306,7 +1304,7 @@ class MapView extends JComponent {
         }
     }
 
-    static final Color BELOW_SHADE = new Color(0, 0, 0, 150);
+    static final Color BELOW_SHADE = new Color(0x96000000, true);
 
 
     static final int UNDERGROUND_Y = 4800;
@@ -1457,9 +1455,9 @@ class MapView extends JComponent {
         return null;
     }
 
-    static final Color LOCKED_LINK = new Color(150, 150, 150);
+    static final Color LOCKED_LINK = new Color(0x969696);
     static final float[] LINK_DASH = {6f, 5f};
-    static final Color LINK_SHADOW = new Color(0, 0, 0, 120);
+    static final Color LINK_SHADOW = new Color(0x78000000, true);
 
     static void stroke(Graphics2D g, Path2D lines, Color color, float width, float[] dash, boolean shadow) {
         if (lines.getCurrentPoint() == null) {
@@ -1810,7 +1808,7 @@ class MapView extends JComponent {
     }
 
     void paintBoat(Graphics2D g, Boat boat, BufferedImage boatPicture) {
-        double[] c = boat.corners;
+        var c = boat.corners;
         double sx = screenX(c[0]), sy = screenY(c[1]), ex = screenX(c[2]), ey = screenY(c[3]);
         double nx = screenX(c[4]), ny = screenY(c[5]);
         double pw = boatPicture.getWidth(), ph = boatPicture.getHeight();
@@ -2028,7 +2026,7 @@ class MapView extends JComponent {
         g.draw(shape);
     }
 
-    static final Color BOX_SHADOW = new Color(0, 0, 0, 70);
+    static final Color BOX_SHADOW = new Color(0x46000000, true);
 
     /** Draws text at a point given in doubles. */
     static void text(Graphics2D g, String text, double x, double y) {
@@ -2194,9 +2192,7 @@ class MapView extends JComponent {
                 listener.nearestRequested(point);
             }
         });
-        for (var contributor : menus) {
-            contributor.contribute(menu, point);
-        }
+        menus.forEach(contributor -> contributor.contribute(menu, point));
         menu.show(this, e.getX(), e.getY());
     }
 }

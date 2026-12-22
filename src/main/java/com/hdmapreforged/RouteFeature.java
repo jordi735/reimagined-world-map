@@ -82,16 +82,16 @@ public final class RouteFeature implements TourPanel.Actions {
     static final Set<Integer> RUNE_POUCHES = Set.of(12791, 24416, 27281, 27509);
     static final int STATE_TICKS = 3, QUEST_TICKS = 100;
 
-    static final Color WALK = new Color(255, 233, 28), JUMP = new Color(190, 120, 255);
+    static final Color WALK = new Color(0xffe91c), JUMP = new Color(0xbe78ff);
     static final Set<String> LOOK_KEYS = Set.of("routeColor", "routeJumpColor", "routeTileFill",
         "routeTileBorder", "routeTileWidth", "routeMinimap", "routeItems", "routeClearOnArrival",
         "routeFollowPlugins", "routeStyle", "routeLineWidth");
 
     static final Color[] LEG_COLORS = {
-        new Color(90, 220, 130), new Color(255, 130, 200), new Color(255, 160, 70), new Color(120, 230, 255),
-        new Color(200, 255, 110), new Color(255, 255, 255), new Color(180, 150, 255)};
+        new Color(0x5adc82), new Color(0xff82c8), new Color(0xffa046), new Color(0x78e6ff),
+        new Color(0xc8ff6e), new Color(0xffffff), new Color(0xb496ff)};
 
-    static final Color CANNOT = new Color(255, 112, 112), SHADOW = new Color(0, 0, 0, 130);
+    static final Color CANNOT = new Color(0xff7070), SHADOW = new Color(0x82000000, true);
 
     Color walk() {
         return opaque(config.routeColor(), WALK);
@@ -143,9 +143,9 @@ public final class RouteFeature implements TourPanel.Actions {
 
     /** The tiles' look, read once for each message. Client thread. */
     int tileBorder, tileFill, tileWidth;
-    static final Color END = new Color(255, 90, 70);
+    static final Color END = new Color(0xff5a46);
     /** A destination on the sea, where one's boat stops rather than one stands. */
-    static final Color SEA_END = new Color(70, 160, 255);
+    static final Color SEA_END = new Color(0x46a0ff);
 
     final Client client;
     final MapConfig config;
@@ -782,12 +782,12 @@ public final class RouteFeature implements TourPanel.Actions {
         for (var j : spJumps) {
             if (p.shows(j.from) && p.shows(j.to)) {
                 shadowed(g, new Line2D.Double(x(p, pack(j.from)), y(p, pack(j.from)), x(p, pack(j.to)),
-                    y(p, pack(j.to))), 2.5f, jump, beside ? Color.WHITE : new Color(180, 120, 255));
+                    y(p, pack(j.to))), 2.5f, jump, beside ? Color.WHITE : new Color(0xb478ff));
             }
         }
         if (p.shows(target)) {
             double x = x(p, pack(target)), y = y(p, pack(target));
-            g.setColor(new Color(0, 0, 0, 160));
+            g.setColor(new Color(0xa0000000, true));
             g.fill(circle(x, y, 7));
             g.setColor(walked);
             g.fill(circle(x, y, 5));
@@ -820,7 +820,7 @@ public final class RouteFeature implements TourPanel.Actions {
         panel.add(label(on ? t("spPlanned", name) : t("spOff"), width, on ? LIGHT_GRAY_COLOR : NOTE));
         int number = 1;
         for (var j : spJumps) {
-            panel.add(label(number++ + ". " + j.name, width, new Color(200, 170, 255)));
+            panel.add(label(number++ + ". " + j.name, width, new Color(0xc8aaff)));
         }
         panel.add(button("Clear path", this::handOverClear));
         return panel;
@@ -1346,10 +1346,10 @@ public final class RouteFeature implements TourPanel.Actions {
             }
         }
         return new PlayerState(ItemSnapshot.of(carried, unlimited), client.getRealSkillLevel(Skill.SAILING),
-            pandemonium, boats.keySet().stream().mapToInt(Integer::intValue).toArray(), true,
+            pandemonium, Ints.toArray(boats.keySet()), true,
             house.inside(), house.inside() ? house.exit() : house.portal(), house.own(), house.features(),
             client.getVarbitValue(POH_TELE_TOGGLE) == 0)
-            .withReturnExit(returns.exit()).withBoatFocus(boats.values().stream().mapToInt(Integer::intValue).toArray());
+            .withReturnExit(returns.exit()).withBoatFocus(Ints.toArray(boats.values()));
     }
 
     @Subscribe
@@ -1954,7 +1954,7 @@ public final class RouteFeature implements TourPanel.Actions {
     static final String EDITING_KEY = "customRouteEditing";
 
     @RequiredArgsConstructor
-    static final class Running {
+    static class Running {
         final Tour tour;
         volatile int index, target = -1;
         /** Each stop's tile, fixed at the start (a kind: the one nearest the stop before); -1 none. */
@@ -2517,7 +2517,7 @@ public final class RouteFeature implements TourPanel.Actions {
 
     /** What to bring for a quicker way: each thing with the step that needs it, and how much sooner. */
     @RequiredArgsConstructor
-    static final class Tip {
+    static class Tip {
         /** "3200 × Coins", with the step it is for: "Charter ship: Port Tyras". */
         final List<String[]> bring;
         /** "About 2 minutes sooner". */
@@ -2920,7 +2920,7 @@ public final class RouteFeature implements TourPanel.Actions {
     }
 
     /** The colour last made: tiles side by side share it, so a frame does not make a Color for every tile. */
-    static final class Tint {
+    static class Tint {
         Color base;
         int alpha = -1;
         Color made;
@@ -3039,7 +3039,7 @@ public final class RouteFeature implements TourPanel.Actions {
                     return Arrays.copyOfRange(tiles, from, tiles.length);
                 }
             }
-            int[] tiles = sailTiles(blocks);
+            var tiles = sailTiles(blocks);
             SAILS.addFirst(new int[][]{blocks, tiles});
             if (SAILS.size() > SAILS_KEPT) {
                 SAILS.removeLast();
@@ -3054,7 +3054,7 @@ public final class RouteFeature implements TourPanel.Actions {
      */
     static int[] sailTiles(int[] blocks) {
         // A straight sail's blocks step half a block aside where its line falls between them: drawn as the line itself.
-        int[] kept = new int[blocks.length];
+        var kept = new int[blocks.length];
         int n = 0;
         for (int i = 0, j; i < blocks.length; i = j) {
             kept[n++] = blocks[i];
@@ -3066,7 +3066,7 @@ public final class RouteFeature implements TourPanel.Actions {
         for (int i = 1; i < blocks.length; i++) {
             count += distance(blocks[i - 1], blocks[i]);
         }
-        int[] tiles = new int[count];
+        var tiles = new int[count];
         n = 0;
         for (int i = 0; i < blocks.length; i++) {
             int from = blocks[i == 0 ? 0 : i - 1], to = blocks[i], steps = distance(from, to);
@@ -3088,7 +3088,7 @@ public final class RouteFeature implements TourPanel.Actions {
 
     /** A walk of a route just gone (arrived, cleared), fading as it was drawn, its arrows where they were. */
     @RequiredArgsConstructor
-    static final class Gone {
+    static class Gone {
         final int[] points;
         final Color color;
         final long since;
@@ -3151,7 +3151,7 @@ public final class RouteFeature implements TourPanel.Actions {
         arrowsFading = fading.size();
         arrowsTo.keySet().retainAll(on ? fading.keySet() : Set.of());
         for (var step : on && route != null ? route.steps : List.<Step>of()) {
-            int[] p = step.kind == Kind.WALK ? step.points : new int[0];
+            var p = step.kind == Kind.WALK ? step.points : new int[0];
             for (int i = 0; i + 1 < p.length; i++) {
                 if (arrowAt(p, i)) {
                     arrowsTo.put(p[i], p[i + 1]);
@@ -3238,7 +3238,7 @@ public final class RouteFeature implements TourPanel.Actions {
     }
 
     /** Dots on the minimap: above the widgets, or the minimap would cover them. */
-    final class MinimapOverlay extends Overlay {
+    class MinimapOverlay extends Overlay {
         final Tint tint = new Tint();
 
         MinimapOverlay() {
@@ -3273,7 +3273,7 @@ public final class RouteFeature implements TourPanel.Actions {
     /** The tiles round the player's tile for the HD minimap, drawn on Swing's thread into one picture. */
     @NoArgsConstructor
     @AllArgsConstructor
-    static final class MiniSnap {
+    static class MiniSnap {
         /**
          * Game x, y, plane, zoom × 100, tick, r: the picture covers r tiles each way round (x, y), at the minimap's own
          * pixels a tile (its zoom).
@@ -3307,7 +3307,7 @@ public final class RouteFeature implements TourPanel.Actions {
 
     static double[] boatCorners(WorldView top, WorldEntity boat, WorldView deck) {
         int w = deck.getSizeX() * 128, h = deck.getSizeY() * 128;
-        double[] corners = new double[6];
+        var corners = new double[6];
         for (int k = 0; k < 3; k++) {
             var p = boat.transformToMainWorld(new LocalPoint(k == 1 ? w : 0, k == 2 ? h : 0, deck.getId()));
             if (p == null) {
@@ -3332,7 +3332,7 @@ public final class RouteFeature implements TourPanel.Actions {
             if (deck == null || deck.getScene() == null) {
                 continue;
             }
-            double[] corners = boatCorners(top, boat, deck);
+            var corners = boatCorners(top, boat, deck);
             if (corners != null) {
                 boats.add(new MapView.Boat(boatFaces(deck, tick), deck.getSizeX(), deck.getSizeY(), corners));
             }
@@ -3345,7 +3345,7 @@ public final class RouteFeature implements TourPanel.Actions {
      * Our tiles inside the game's minimap (setting hdMinimap), centred, zoomed and turned as the game draws it, with its
      * dots drawn again on top. Draws only: clicks go to the game's minimap below.
      */
-    final class HdMinimap extends Overlay {
+    class HdMinimap extends Overlay {
         /** Read on Swing's thread; the client thread only draws it. */
         volatile MiniSnap snap;
         volatile boolean asking;
@@ -3464,9 +3464,9 @@ public final class RouteFeature implements TourPanel.Actions {
             int here = Tiles.pack(want[0], want[1], want[2]);
             var maps = view.getCollisionMaps();
             if (to >= 0 && maps != null && (here != walkFrom || to != walkTo)) {
-                int[][] flags = maps[want[2]].getFlags();
+                var flags = maps[want[2]].getFlags();
                 GameWalk.Shut shut = (x, y, z, dx, dy) -> !step(flags, x - bx, y - by, dx, dy);
-                int[] path = to == walkTo && walkEnd >= 0 ? GameWalk.path(null, shut, here, new int[]{walkEnd}) : null;
+                var path = to == walkTo && walkEnd >= 0 ? GameWalk.path(null, shut, here, new int[]{walkEnd}) : null;
                 for (int r = 0; path == null && r <= 10; r++) {
                     path = GameWalk.path(null, shut, here, ring(to, r));
                 }
@@ -3568,7 +3568,7 @@ public final class RouteFeature implements TourPanel.Actions {
                 if (deck == null || deck.getScene() == null) {
                     continue;
                 }
-                double[] c = boatCorners(view, boat, deck);
+                var c = boatCorners(view, boat, deck);
                 if (c == null) {
                     continue;
                 }
@@ -3593,7 +3593,7 @@ public final class RouteFeature implements TourPanel.Actions {
             double brightness = textures == null ? 0.8 : textures.getBrightness();
             int north = deck.getSizeY() * 128;
             // Per face: its corners on the picture, how high it lies (floor, then height) and its colour.
-            List<double[]> faces = new ArrayList<>();
+            var faces = new ArrayList<double[]>();
             for (var floor : deck.getScene().getTiles()) {
                 for (var row : floor) {
                     for (var tile : row) {
@@ -3639,7 +3639,7 @@ public final class RouteFeature implements TourPanel.Actions {
             int[] a = model.getFaceIndices1(), b = model.getFaceIndices2(), c = model.getFaceIndices3();
             int[] colors = model.getFaceColors1(), middle = model.getFaceColors2(), last = model.getFaceColors3();
             short[] texture = model.getFaceTextures();
-            byte[] see = model.getFaceTransparencies();
+            var see = model.getFaceTransparencies();
             double sin = sin(orientation * PI / 1024), cos = cos(orientation * PI / 1024);
             for (int f = 0; f < model.getFaceCount(); f++) {
                 int alpha = see == null ? 255 : 255 - (see[f] & 0xff);
@@ -3760,7 +3760,7 @@ public final class RouteFeature implements TourPanel.Actions {
                 return null;
             }
             var s = sprites[0];
-            int[] px = s.getPixels();
+            var px = s.getPixels();
             var path = new Path2D.Double();
             for (int i = 0; i < px.length; i++) {
                 if (px[i] == 0) {
@@ -3828,7 +3828,7 @@ public final class RouteFeature implements TourPanel.Actions {
 
         BufferedImage halve(BufferedImage image) {
             int w = image.getWidth() / 2, h = image.getHeight() / 2, wide = w * 2;
-            int[] in = image.getRGB(0, 0, wide, h * 2, null, 0, wide);
+            var in = image.getRGB(0, 0, wide, h * 2, null, 0, wide);
             return PoiIcons.raster(w, h, (x, y) -> {
                 int at = 2 * y * wide + 2 * x, a = in[at], b = in[at + 1], c = in[at + wide], d = in[at + wide + 1];
                 return wallOrDoor(a) ? a : wallOrDoor(b) ? b : wallOrDoor(c) ? c : wallOrDoor(d) ? d : a;
@@ -3866,7 +3866,7 @@ public final class RouteFeature implements TourPanel.Actions {
     /** The spellbook's button of each teleport spell (data/spells.tsv). */
     static final Map<String, String[]> SPELLS = PoiType.rows("data/spells.tsv");
 
-    final class ItemsOverlay extends WidgetItemOverlay {
+    class ItemsOverlay extends WidgetItemOverlay {
         Route itemsOf;
         boolean fairyRing;
         String boxChoice;
@@ -3886,11 +3886,9 @@ public final class RouteFeature implements TourPanel.Actions {
             for (int id = PohJewelleryBox.DUELING; id <= PohJewelleryBox.GLORY; id++) {
                 var group = client.getWidget(id);
                 var rows = group == null || group.isHidden() ? null : group.getChildren();
-                if (rows != null) {
-                    for (var row : rows) {
-                        if (row != null && !row.isHidden() && matchesChoice(row.getText(), boxChoice)) {
-                            return row;
-                        }
+                for (var row : rows == null ? new Widget[0] : rows) {
+                    if (row != null && !row.isHidden() && matchesChoice(row.getText(), boxChoice)) {
+                        return row;
                     }
                 }
             }
@@ -3933,7 +3931,7 @@ public final class RouteFeature implements TourPanel.Actions {
         }
     }
 
-    final class GameOverlay extends Overlay {
+    class GameOverlay extends Overlay {
         final Tint fillTint = new Tint(), borderTint = new Tint();
 
         GameOverlay() {
@@ -4010,7 +4008,7 @@ public final class RouteFeature implements TourPanel.Actions {
         }
         int half = LOCAL_TILE_SIZE / 2, x = local.getX(), y = local.getY();
         var poly = new Polygon();
-        for (int[] c : CORNERS) {
+        for (var c : CORNERS) {
             var corner = localToCanvas(client, x + (2 * c[0] - 1) * half, y + (2 * c[1] - 1) * half,
                 heights[plane][ex + c[0]][ey + c[1]]);
             if (corner == null) {
@@ -4023,7 +4021,7 @@ public final class RouteFeature implements TourPanel.Actions {
 
     static final int[][] CORNERS = {{0, 0}, {1, 0}, {1, 1}, {0, 1}};
 
-    static final class RouteText {
+    static class RouteText {
         /** "Can't yet: 45 Sailing, Lunar Diplomacy". */
         static String cannotYet(Route route) {
             var missing = route.steps.stream().filter(RouteText::lacks)
@@ -4155,7 +4153,7 @@ public final class RouteFeature implements TourPanel.Actions {
             }
         }
 
-        static final Color OUTLINE = new Color(0, 0, 0, 140);
+        static final Color OUTLINE = new Color(0x8c000000, true);
 
         static void paint(Graphics2D g, MapView p, Route route, Color walk, Color jump) {
             float width = (float) max(2.5, min(6, pow(2, p.zoom()) / 2));
@@ -4268,7 +4266,7 @@ public final class RouteFeature implements TourPanel.Actions {
          */
         static synchronized float[] drawn(MapView p, int[] points) {
             return DRAWN.computeIfAbsent(p.map(), map -> new WeakHashMap<>()).computeIfAbsent(points, k -> {
-                float[] at = new float[points.length * 3];
+                var at = new float[points.length * 3];
                 for (int i = 0; i < points.length; i++) {
                     int node = points[i];
                     boolean sea = isSea(node);

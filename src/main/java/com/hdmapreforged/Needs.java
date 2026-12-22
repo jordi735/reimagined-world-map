@@ -5,7 +5,7 @@ import lombok.*;
 /** A travel table row's requirement columns, kept raw. */
 @RequiredArgsConstructor
 @EqualsAndHashCode
-final class Needs {
+class Needs {
     static final Needs NONE = new Needs("", "", "", "");
 
     final String skills, items, quests, varbits;

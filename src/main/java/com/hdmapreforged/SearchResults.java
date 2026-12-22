@@ -61,11 +61,11 @@ class SearchResults implements MapView.Overlay, MapView.HitLayer {
     static final String SHOPS = "Shops";
     static final String GROUND = "On the ground";
 
-    static final Color DOT = new Color(70, 220, 90), SHOP = new Color(255, 196, 60);
-    static final Color GROUND_COLOR = new Color(120, 200, 255), DOT_EDGE = new Color(0, 50, 10, 230);
-    static final Color LABEL_BACKGROUND = new Color(16, 16, 20, 215);
+    static final Color DOT = new Color(0x46dc5a), SHOP = new Color(0xffc43c);
+    static final Color GROUND_COLOR = new Color(0x78c8ff), DOT_EDGE = new Color(0xe600320a, true);
+    static final Color LABEL_BACKGROUND = new Color(0xd7101014, true);
     static final Font LABEL_FONT = PlayerMarker.FONT;
-    static final Color LINK = new Color(124, 210, 255);
+    static final Color LINK = new Color(0x7cd2ff);
 
     final MapView view;
     final Supplier<WorldData> world;
@@ -790,7 +790,7 @@ class SearchResults implements MapView.Overlay, MapView.HitLayer {
         boolean undrawn = undrawn(group);
         row.add(bold(undrawn ? text(where, WHITE, true, width) : link(where, () -> look(group), width)));
         if (undrawn) {
-            row.add(text("Not on the map yet", new Color(255, 190, 120), false, width));
+            row.add(text("Not on the map yet", new Color(0xffbe78), false, width));
         }
         var map = mapOf(group);
         int floor = group.points.isEmpty() ? 0 : group.points.get(0).getPlane();
@@ -886,7 +886,7 @@ class SearchResults implements MapView.Overlay, MapView.HitLayer {
             boolean active = o[0].equals(chosen);
             var label = optionLabel(o[1], active);
             if (tabs) {
-                label.setBorder(BorderFactory.createMatteBorder(0, 0, 2, 0, active ? WHITE : new Color(0, 0, 0, 0)));
+                label.setBorder(BorderFactory.createMatteBorder(0, 0, 2, 0, active ? WHITE : new Color(0x00000000, true)));
             }
             parts.add(active && !tabs ? label : clickable(label, () -> pick.accept(o[0]), !active));
         }
@@ -901,7 +901,7 @@ class SearchResults implements MapView.Overlay, MapView.HitLayer {
         return label;
     }
 
-    static final Color LIT = new Color(255, 255, 255, 18);
+    static final Color LIT = new Color(0x12ffffff, true);
 
     /** A see-through panel that can be lit faintly: a row under the mouse. */
     static class Lit extends JPanel {
@@ -1104,7 +1104,7 @@ class SearchResults implements MapView.Overlay, MapView.HitLayer {
     }
 
     /** The second line of a row, the summary: lighter than the names, still easy to read. */
-    static final Color SOFT = new Color(205, 205, 210);
+    static final Color SOFT = new Color(0xcdcdd2);
 
     static JLabel grey(String text, int width) {
         return text(text, SOFT, false, width);
@@ -1237,7 +1237,7 @@ class SearchResults implements MapView.Overlay, MapView.HitLayer {
             cap(centers, 5000);
             var c = centers.computeIfAbsent(group, Group::center);
             double x = projection.screenX(c.getX() + dx + 0.5), y = projection.screenY(c.getY() + dy + 0.5) - r * 3 - 4;
-            BufferedImage tag = tags.computeIfAbsent(group, k -> labelSprite(tag(group), color, metrics, device));
+            var tag = tags.computeIfAbsent(group, k -> labelSprite(tag(group), color, metrics, device));
             double width = tag.getWidth() / device;
             if (x + width / 2.0 < 0 || x - width / 2.0 > projection.width() || y < -20 || y > projection.height() + 20) {
                 continue;
@@ -1250,7 +1250,7 @@ class SearchResults implements MapView.Overlay, MapView.HitLayer {
     /** Text field showing a grey hint while empty and unfocused, and a clear cross on the right while non-empty. */
     @RequiredArgsConstructor
     static class HintField extends JTextField {
-        static final Color HINT = new Color(150, 150, 150);
+        static final Color HINT = new Color(0x969696);
         static final int CROSS = 18;
         final Supplier<String> hint;
         Runnable cleared = () -> {};

@@ -8,14 +8,14 @@ import java.util.stream.*;
 import lombok.*;
 
 /** Turns requirement columns ({@link Needs}) into readable lines. */
-final class Requirements {
+class Requirements {
     static final int MAX_ALTERNATIVES = 3;
     static final Pattern SPACES = Pattern.compile("\\s+");
     /** {@link #skillsAndQuests} per requirement: a route request asks for thousands, of a few hundred kinds. */
     static final Map<Needs, List<Line>> CHECKABLE = new ConcurrentHashMap<>();
 
     @RequiredArgsConstructor
-    static final class Line {
+    static class Line {
         final String text, skill;
         final int level;
         final String quest;
@@ -103,7 +103,7 @@ final class Requirements {
     /** Each item a column names, with the most of it any part asks for ("563=3&&556" adds 563: 3, 556: 1), into {@code most}. */
     static void itemAmounts(String column, Map<Integer, Long> most) {
         for (var token : column.split("&&|\\|\\|")) {
-            String[] parts = token.split("=");
+            var parts = token.split("=");
             if (isNumber(parts[0].trim())) {
                 long n = parts.length > 1 && parts[1].trim().matches("\\d{1,12}") ? Long.parseLong(parts[1].trim()) : 1;
                 most.merge(Integer.parseInt(parts[0].trim()), n, Math::max);
