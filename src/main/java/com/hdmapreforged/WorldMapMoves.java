@@ -38,11 +38,6 @@ class WorldMapMoves {
         return apply(last(move -> move.map == mapId && inside(move, drawn.getX(), drawn.getY())), drawn);
     }
 
-    /** As the map of everything draws them: a moved part is drawn where its own map draws it. */
-    static WorldPoint fromDrawnAnywhere(WorldPoint drawn) {
-        return apply(last(move -> inside(move, drawn.getX(), drawn.getY())), drawn);
-    }
-
     static WorldPoint apply(Move found, WorldPoint drawn) {
         return found == null ? drawn : new WorldPoint(drawn.getX() + found.dx, drawn.getY() + found.dy,
             Math.min(3, found.plane + Math.min(drawn.getPlane(), found.planes - 1)));
@@ -85,7 +80,7 @@ class WorldMapMoves {
     /**
      * How many floors a map draws flat on a drawn spot, as the game's own map does (Keldagrim's houses, the God Wars
      * boss rooms' three floors): 1 where only the floor drawn there shows, every other floor there being another place.
-     * The map of everything draws each part as the part's own map does: ask with that map's id.
+     * On the map of everything, ask with the id of the part's own map, for a part drawn where it is.
      */
     static int floorsDrawnFlat(int mapId, int x, int y) {
         Move found = last(RouteFiles.tables().allMoves, move -> move.map == mapId && inside(move, x, y));

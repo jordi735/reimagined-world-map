@@ -393,6 +393,12 @@ class PoiIcons {
         return Character.isUpperCase(kind) && kind != 'L' ? g -> g.fill(shape) : g -> g.draw(shape);
     }
 
+    /** {@code sprite} with its middle at {@code at}, on whole pixels. */
+    static void centred(Graphics2D g, BufferedImage sprite, Point2D at) {
+        g.drawImage(sprite, (int) round(at.getX() - sprite.getWidth() / 2.0), (int) round(at.getY() - sprite.getHeight() / 2.0),
+            null);
+    }
+
     static void glyph(Graphics2D g, String name, double x, double y) {
         var before = g.getTransform();
         g.translate(x, y);

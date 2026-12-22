@@ -499,7 +499,7 @@ class TileCache {
             }
             synchronized (this) {
                 if (started != generation) {
-                    finish(key, started, null, false, false);
+                    fail(key, started);
                     return;
                 }
                 var download = http.newCall(MapServer.request(MapServer.tile(tileVersion, key)));
@@ -507,7 +507,7 @@ class TileCache {
                 download.enqueue(new Callback() {
                     public void onFailure(Call call, IOException e) {
                         calls.remove(call);
-                        finish(key, started, null, false, false);
+                        fail(key, started);
                     }
 
                     public void onResponse(Call call, Response response) {
@@ -516,17 +516,17 @@ class TileCache {
                         try (var body = response.body()) {
                             bytes = bytes(response, body);
                         } catch (IOException | RuntimeException e) {
-                            finish(key, started, null, false, false);
+                            fail(key, started);
                             return;
                         }
                         if (!execute(() -> store(key, tileVersion, started, old, bytes))) {
-                            finish(key, started, null, false, false);
+                            fail(key, started);
                         }
                     }
                 });
             }
         } catch (RuntimeException e) {
-            finish(key, started, null, false, false);
+            fail(key, started);
         }
     }
 
@@ -573,6 +573,11 @@ class TileCache {
             spare.remove(key);
             stale.remove(key);
         }
+    }
+
+    /** No tile this time: tried again later. */
+    void fail(Key key, int started) {
+        finish(key, started, null, false, false);
     }
 
     void finish(Key key, int started, BufferedImage image, boolean notFound, boolean downloaded) {

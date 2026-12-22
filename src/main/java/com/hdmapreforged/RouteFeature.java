@@ -334,8 +334,7 @@ public final class RouteFeature implements TourPanel.Actions {
             return;
         }
         // In an instance copying a place on the map (the Watchtower's top floor): that place's tile, as the player's.
-        var copied = InstanceCopies.place(clicked.getX(), clicked.getY(), clicked.getPlane());
-        var point = copied == null ? clicked : new WorldPoint(copied[0], copied[1], copied[2]);
+        var point = InstanceCopies.place(clicked);
         if (routing()) {
             menuEntry("Clear route", this::clearRoute);
         }
@@ -2215,15 +2214,16 @@ public final class RouteFeature implements TourPanel.Actions {
             return;
         }
         running.index++;
-        if (running.index >= running.tour.stops.size() && running.index > 1 && loops(running)) {
+        if (running.index >= running.tour.stops.size()) {
+            if (running.index < 2 || !loops(running)) {
+                fadeSwap(walkedAhead(ahead), Set.of());
+                clearRoute();
+                toast("\"" + running.tour.name + "\" done");
+                // Another plugin's directions kept while it ran are followed now.
+                followAgain();
+                return;
+            }
             running.index = 0;
-        } else if (running.index >= running.tour.stops.size()) {
-            fadeSwap(walkedAhead(ahead), Set.of());
-            clearRoute();
-            toast("\"" + running.tour.name + "\" done");
-            // Another plugin's directions kept while it ran are followed now.
-            followAgain();
-            return;
         }
         goToStop(at);
     }
@@ -3486,15 +3486,14 @@ public final class RouteFeature implements TourPanel.Actions {
             m.dispose();
             // The game's map icons round the player, at their own size, on whole pixels as the game draws them.
             for (var icon : icons) {
-                var spot = icon.drawn;
+                var spot = icon.location;
                 if (spot.getPlane() != want[2] || abs(spot.getX() - fx) >= 40 || abs(spot.getY() - fy) >= 40) {
                     continue;
                 }
                 var sprite = GameIcons.element(icon.element);
                 if (sprite != null) {
                     var c = t.transform(new Point2D.Double(spot.getX() + 0.5, -spot.getY() - 0.5), null);
-                    d.drawImage(sprite, (int) round(c.getX() - sprite.getWidth() / 2.0),
-                        (int) round(c.getY() - sprite.getHeight() / 2.0), null);
+                    PoiIcons.centred(d, sprite, c);
                 }
             }
             // Where one walks to: the game's walk there from here by the scene's own collision (at once, doors as they

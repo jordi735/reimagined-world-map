@@ -20,7 +20,6 @@ class MapPanel extends PluginPanel {
     static final int TEXT_WIDTH = PANEL_WIDTH - 52;
 
     final Consumer<WorldPoint> showOnMap;
-    final PartyMap friends;
     final Function<WorldPoint, String> placeName;
     final JPanel routeHolder = column();
     /** Shown only with no route; a route's steps have their own title. */
@@ -40,7 +39,6 @@ class MapPanel extends PluginPanel {
         Function<WorldPoint, String> placeName) {
         super(false);
         this.showOnMap = showOnMap;
-        this.friends = friends;
         friendsView = new Painted(PANEL_WIDTH - 36, (g, clicks) -> party.paintList(g, PANEL_WIDTH - 36, clicks, this));
         party = new FriendsWidget(friends, null, new MemberPages(friends), friendsView::repaint);
         this.placeName = placeName;

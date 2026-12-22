@@ -134,6 +134,7 @@ rpEnds	 to where the route ends
 mvCheck	Check for a new map
 mvWorld	Open the world map
 mvFill	Fill the game view
+mvGrave	Show your grave on its map, also in a cave
 mvAbove	: no teleports above %s
 tpOrder	Order with current items
 tpBack	Back to the list
@@ -149,3 +150,4 @@ rsSummon	Summon your boat and board it at %s
 rsBoard	Board your boat at %s
 mpAll	‹ All routes
 msRanges	A–C D–F G–K L–O P–S T–Z
+ipQuests	No quest start icons for finished quests

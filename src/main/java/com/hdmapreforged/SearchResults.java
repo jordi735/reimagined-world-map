@@ -545,11 +545,7 @@ class SearchResults implements MapView.Overlay, MapView.HitLayer {
         if (result.picture >= 0) {
             header.add(pictureRow(pictureLabel(result.picture, NpcImages.LARGE), title));
         } else if (result.item >= 0) {
-            var icon = pictureIcon(PICTURE);
-            if (itemNames != null) {
-                itemNames.picture(result.item, icon);
-            }
-            header.add(pictureRow(icon, title));
+            header.add(pictureRow(itemIcon(result.item), title));
         } else {
             header.add(title);
         }
@@ -639,12 +635,8 @@ class SearchResults implements MapView.Overlay, MapView.HitLayer {
                     add(body, 8, heading(part[1], width));
                     first = false;
                 }
-                var icon = pictureIcon(PICTURE);
-                if (itemNames != null) {
-                    itemNames.picture(drop.item, icon);
-                }
                 long value = value(price(drop.item), drop.amount);
-                add(body, 3, itemRow(icon, drop.name, dotted(drop.rarity, drop.quantity,
+                add(body, 3, itemRow(itemIcon(drop.item), drop.name, dotted(drop.rarity, drop.quantity,
                     value >= 0 ? "GE " + gp(value) : null, drop.version), () -> findItem(drop.name), width));
             }
         }
@@ -752,6 +744,14 @@ class SearchResults implements MapView.Overlay, MapView.HitLayer {
 
     /** An item's picture is 36 by 32. */
     static final int PICTURE = 36;
+
+    JLabel itemIcon(int item) {
+        var icon = pictureIcon(PICTURE);
+        if (itemNames != null) {
+            itemNames.picture(item, icon);
+        }
+        return icon;
+    }
 
     /** An NPC's picture {@code size} wide and high once it came; an empty square meanwhile. */
     JLabel pictureLabel(int npc, int size) {
@@ -911,13 +911,6 @@ class SearchResults implements MapView.Overlay, MapView.HitLayer {
             super(layout);
         }
 
-        void setLit(boolean lit) {
-            if (this.lit != lit) {
-                this.lit = lit;
-                repaint();
-            }
-        }
-
         protected void paintComponent(Graphics g) {
             if (lit) {
                 var g2 = (Graphics2D) g.create();
@@ -965,7 +958,11 @@ class SearchResults implements MapView.Overlay, MapView.HitLayer {
     static void light(Component c, boolean lit) {
         for (Component at = c; at != null; at = at.getParent()) {
             if (at instanceof Lit && at.getMouseListeners().length > 0) {
-                ((Lit) at).setLit(lit);
+                var row = (Lit) at;
+                if (row.lit != lit) {
+                    row.lit = lit;
+                    row.repaint();
+                }
                 return;
             }
         }

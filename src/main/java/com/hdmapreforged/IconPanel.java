@@ -54,13 +54,17 @@ class IconPanel {
         set.accept("iconsOff", String.join("\n", off));
     }
 
+    /** A box for the setting {@code key}, its tip by the text's key. */
+    void option(JPanel panel, String text, String tip, boolean on, String key) {
+        panel.add(check(text, PoiType.t(tip), on, now -> set.accept(key, now)));
+    }
+
     JComponent section(int width) {
         var panel = SearchResults.column();
-        panel.add(check("Quest status", PoiType.t("t26"), config.questStatus(), on -> set.accept("questStatus", on)));
-        panel.add(check("Hide completed quests", "No quest start icons for finished quests",
-            config.hideCompletedQuests(), on -> set.accept("hideCompletedQuests", on)));
-        panel.add(check("Mark what I can't use", PoiType.t("t27"), config.markLocked(), on -> set.accept("markLocked", on)));
-        panel.add(check("Only what I can use", PoiType.t("t28"), config.onlyUsable(), on -> set.accept("onlyUsable", on)));
+        option(panel, "Quest status", "t26", config.questStatus(), "questStatus");
+        option(panel, "Hide completed quests", "ipQuests", config.hideCompletedQuests(), "hideCompletedQuests");
+        option(panel, "Mark what I can't use", "t27", config.markLocked(), "markLocked");
+        option(panel, "Only what I can use", "t28", config.onlyUsable(), "onlyUsable");
         var size = new JSpinner(new SpinnerNumberModel(Math.max(10, Math.min(40, config.iconSize())), 10, 40, 1));
         size.setMaximumSize(size.getPreferredSize());
         size.addChangeListener(e -> set.accept("iconSize", size.getValue()));
