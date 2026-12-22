@@ -46,7 +46,6 @@ import net.runelite.api.*;
 import net.runelite.api.Point;
 import net.runelite.api.coords.*;
 import net.runelite.api.events.*;
-import net.runelite.api.gameval.*;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.SpriteID;
@@ -1950,14 +1949,13 @@ public final class RouteFeature implements TourPanel.Actions {
 
     void marker(JPopupMenu menu, MapScreen screen, String type, String label) {
         var view = screen.view;
-        Function<List<WorldMapPoint>, WorldPoint> spot = list -> SpBridge.nearest(list.stream()
-            .filter(m -> type.equals(m.getName())).map(WorldMapPoint::getWorldPoint)
-            .filter(p -> p != null && (view.maps == null || view.mapOf(p) != null))
-            .collect(toList()), view.near());
-        if (spot.apply(marks) != null) {
+        Predicate<WorldMapPoint> matches = m -> type.equals(m.getName())
+            && m.getWorldPoint() != null && (view.maps == null || view.mapOf(m.getWorldPoint()) != null);
+        if (marks.stream().anyMatch(matches)) {
             item(menu, label, () -> {
                 // Steps can change between ticks. Logout and plugin stop clear the snapshot immediately.
-                var point = marks.isEmpty() ? null : spot.apply(readMarks());
+                var point = marks.isEmpty() ? null : SpBridge.nearest(readMarks().stream()
+                    .filter(matches).map(WorldMapPoint::getWorldPoint).collect(toList()), view.near());
                 if (point != null) {
                     view.focus(point, QUEST_POINT.equals(type));
                     screen.closeCard();

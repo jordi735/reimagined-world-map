@@ -189,7 +189,7 @@ class MapView extends JComponent {
     Runnable checkForMap = () -> { };
     volatile boolean mapUnavailable;
     Control pressedControl, hoveredControl;
-    Point pressed, lastDrag;
+    Point grab;
     boolean dragging;
     /** Animating or dragged: tiles scaled the fast way. */
     boolean moving;
@@ -214,6 +214,14 @@ class MapView extends JComponent {
 
     public int height() {
         return getHeight();
+    }
+
+    double halfWidth() {
+        return width() / 2.0;
+    }
+
+    double halfHeight() {
+        return height() / 2.0;
     }
 
     /** A marker extends past its centre, so it remains visible up to its radius beyond the edge. */
@@ -287,7 +295,7 @@ class MapView extends JComponent {
         var mouse = new MouseAdapter() {
             public void mousePressed(MouseEvent e) {
                 pressedControl = controls.at(e.getPoint());
-                pressed = lastDrag = pressedControl == null ? e.getPoint() : null;
+                grab = pressedControl == null ? e.getPoint() : null;
                 dragging = false;
                 if (e.isPopupTrigger()) {
                     showContextMenu(e);
@@ -295,22 +303,23 @@ class MapView extends JComponent {
             }
 
             public void mouseDragged(MouseEvent e) {
-                if (pressed == null) {
+                if (grab == null) {
                     return;
                 }
-                if (!dragging && pressed.distance(e.getPoint()) > 3) {
+                var at = e.getPoint();
+                if (!dragging && grab.distance(at) > 3) {
                     dragging = true;
                     setCursor(getPredefinedCursor(MOVE_CURSOR));
                 }
                 if (dragging) {
                     double scale = scale();
-                    centerX -= (e.getX() - lastDrag.x) / scale;
-                    centerY += (e.getY() - lastDrag.y) / scale;
+                    centerX -= (at.x - grab.x) / scale;
+                    centerY += (at.y - grab.y) / scale;
                     clampCenter();
                     targetHere();
                     targetZoom = zoom;
                     anchorScreen = null;
-                    lastDrag = e.getPoint();
+                    grab = at;
                     setFollowing(false);
                     moving = true;
                     repaint();
@@ -332,7 +341,7 @@ class MapView extends JComponent {
                 } else if (e.getButton() == 4) {
                     // The mouse's own back button.
                     goBack();
-                } else if (!dragging && pressed != null && e.getButton() == MouseEvent.BUTTON1) {
+                } else if (!dragging && grab != null && e.getButton() == MouseEvent.BUTTON1) {
                     Poi hit;
                     if (clickCatcher.test(unturn(at), MapView.this)) {
                         repaint();
@@ -355,7 +364,7 @@ class MapView extends JComponent {
                         zoomAt(1, at);
                     }
                 }
-                pressed = null;
+                grab = null;
                 if (dragging) {
                     moving = animator.isRunning();
                     repaint();
@@ -482,9 +491,7 @@ class MapView extends JComponent {
         var current = map == null ? null : maps.byId(map.id);
         map = current != null ? current : maps.surface();
         // Back goes to this version's maps too: places and icons are matched to their map by identity.
-        for (var entry : back) {
-            entry.map = maps.byId(entry.map.id);
-        }
+        back.forEach(entry -> entry.map = maps.byId(entry.map.id));
         back.removeIf(entry -> entry.map == null);
         shownCache.clear();
         labelsFor = null;
@@ -581,8 +588,11 @@ class MapView extends JComponent {
         if (focus != null) {
             plane = max(0, min(3, focus.getPlane()));
         }
-        jumpOrAnimate(changed, focus != null ? focus.getX() + 0.5 : map.centerX, focus != null ? focus.getY() + 0.5
-            : map.centerY, zoomLevel);
+        center(focus, changed, zoomLevel);
+    }
+
+    void center(WorldPoint at, boolean jump, double zoom) {
+        jumpOrAnimate(jump, at != null ? at.getX() + 0.5 : map.centerX, at != null ? at.getY() + 0.5 : map.centerY, zoom);
     }
 
     void focus(Poi poi) {
@@ -764,7 +774,7 @@ class MapView extends JComponent {
         }
         var at = shown(player);
         plane = at.getPlane();
-        jumpOrAnimate(true, at.getX() + 0.5, at.getY() + 0.5, playerZoom());
+        center(at, true, playerZoom());
         following = true;
         member = null;
     }
@@ -779,7 +789,7 @@ class MapView extends JComponent {
         }
         var at = shown(who);
         plane = at.getPlane();
-        jumpOrAnimate(false, at.getX() + 0.5, at.getY() + 0.5, targetZoom);
+        center(at, false, targetZoom);
     }
 
     double scaleZoom = Double.NaN, scaleValue = 1;
@@ -815,7 +825,7 @@ class MapView extends JComponent {
     }
 
     Point2D.Double rotate(double x, double y, double a) {
-        double cx = width() / 2.0, cy = height() / 2.0, s = sin(a), c = cos(a);
+        double cx = halfWidth(), cy = halfHeight(), s = sin(a), c = cos(a);
         return new Point2D.Double(cx + (x - cx) * c - (y - cy) * s, cy + (x - cx) * s + (y - cy) * c);
     }
 
@@ -870,17 +880,17 @@ class MapView extends JComponent {
     }
 
     public double screenX(double worldX) {
-        return width() / 2.0 + (worldX - centerX) * scale();
+        return halfWidth() + (worldX - centerX) * scale();
     }
 
     public double screenY(double worldY) {
-        return height() / 2.0 - (worldY - centerY) * scale();
+        return halfHeight() - (worldY - centerY) * scale();
     }
 
     Point2D.Double toWorld(Point p) {
         p = unturn(p);
         double scale = scale();
-        return new Point2D.Double(centerX + (p.x - width() / 2.0) / scale, centerY - (p.y - height() / 2.0) / scale);
+        return new Point2D.Double(centerX + (p.x - halfWidth()) / scale, centerY - (p.y - halfHeight()) / scale);
     }
 
     void jumpOrAnimate(boolean jump, double x, double y, double z) {
@@ -977,8 +987,8 @@ class MapView extends JComponent {
         zoom = done ? targetZoom : zoom + dz * ease;
         if (anchorScreen != null) {
             double scale = scale();
-            centerX = targetX = anchorWorld.x - (anchorScreen.x - width() / 2.0) / scale;
-            centerY = targetY = anchorWorld.y + (anchorScreen.y - height() / 2.0) / scale;
+            centerX = anchorWorld.x - (anchorScreen.x - halfWidth()) / scale;
+            centerY = anchorWorld.y + (anchorScreen.y - halfHeight()) / scale;
             if (done) {
                 anchorScreen = null;
             }
@@ -1048,7 +1058,7 @@ class MapView extends JComponent {
             var screen = g;
             g = (Graphics2D) g.create();
             if (turned()) {
-                g.rotate(turn, width() / 2.0, height() / 2.0);
+                g.rotate(turn, halfWidth(), halfHeight());
                 paintTurned(g);
             } else {
                 paintTiles(g);
@@ -1142,7 +1152,7 @@ class MapView extends JComponent {
 
     /** {x0, x1, y0, y1}: the tiles of a level in a view centred on a world point, {@code scale} pixels a game tile. */
     int[] tilesInView(int level, double x, double y, double scale) {
-        double w = (width() / 2.0 + margin()) / scale, h = (height() / 2.0 + margin()) / scale;
+        double w = (halfWidth() + margin()) / scale, h = (halfHeight() + margin()) / scale;
         // Another map's tiles draw beyond the bounds: cut at the edges of the tiles of zoom 1, not at those of the level
         // drawn, or each zoom would end it at another line (Dorgesh-Kaan South Dungeon's agility course).
         int edge = map.tiles != map.id ? (int) worldPerTile(1) : 1;
@@ -1197,8 +1207,8 @@ class MapView extends JComponent {
         endLevel = level;
         if (targetZoom < zoom && animator.isRunning()) {
             double endScale = pow(2, targetZoom);
-            double x = anchorScreen == null ? targetX : anchorWorld.x - (anchorScreen.x - width() / 2.0) / endScale;
-            double y = anchorScreen == null ? targetY : anchorWorld.y + (anchorScreen.y - height() / 2.0) / endScale;
+            double x = anchorScreen == null ? targetX : anchorWorld.x - (anchorScreen.x - halfWidth()) / endScale;
+            double y = anchorScreen == null ? targetY : anchorWorld.y + (anchorScreen.y - halfHeight()) / endScale;
             x = clampAxis(x, map.minX, map.maxX);
             y = clampAxis(y, map.minY, map.maxY);
             endLevel = min(level, tileLevel(targetZoom));
@@ -1745,7 +1755,7 @@ class MapView extends JComponent {
                 if (zoom >= -0.5 || strong) {
                     var label = "Level " + level + (limit ? t("mvAbove", level - 1) : "");
                     // Turned, the view's left is no edge one sees: upright on the line, by the middle.
-                    double x = turned() ? min(max(width() / 2.0, left), right - 60) : max(4, left + 4);
+                    double x = turned() ? min(max(halfWidth(), left), right - 60) : max(4, left + 4);
                     upright(g, x, y, () -> text.draw(g, label, SMALL_FONT, (float) x, (float) y - 3, WILDERNESS_TEXT));
                 }
             }
@@ -1804,7 +1814,7 @@ class MapView extends JComponent {
 
     /** Where the line from the view's middle to a point off it crosses the view's edge, a little inside; else the point. */
     Point2D.Double edge(double x, double y, double inset) {
-        double cx = width() / 2.0, cy = height() / 2.0, dx = x - cx, dy = y - cy;
+        double cx = halfWidth(), cy = halfHeight(), dx = x - cx, dy = y - cy;
         double t = max(0, min(1, min(dx == 0 ? 1 : (cx - inset) / abs(dx), dy == 0 ? 1 : (cy - inset) / abs(dy))));
         return new Point2D.Double(cx + dx * t, cy + dy * t);
     }
@@ -1910,7 +1920,7 @@ class MapView extends JComponent {
             int cy = height() / 2;
             notice(g, t("mvNoMap"), cy - 14);
             g.setFont(CONTROL_FONT);
-            button(g, width() / 2.0, cy, t("mvCheck"), 28, 0.5, () -> {
+            button(g, halfWidth(), cy, t("mvCheck"), 28, 0.5, () -> {
                 mapUnavailable = false;
                 repaint();
                 checkForMap.run();
@@ -2153,7 +2163,7 @@ class MapView extends JComponent {
     }
 
     void showContextMenu(MouseEvent e) {
-        pressed = null;
+        grab = null;
         var menu = new JPopupMenu();
         if (map != null) {
             markerMenu.accept(menu);
