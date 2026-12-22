@@ -2205,7 +2205,7 @@ class MapView extends JComponent {
             jumpOrAnimate(false, world.x, world.y, targetZoom);
         });
         if (player != null) {
-            SearchResults.item(menu, 1, "Show my location", this::centerOnPlayer);
+            SearchResults.item(menu, "Show my location", this::centerOnPlayer);
         }
         // A route or stop goes to the game's own spot, which the map may draw elsewhere (Dagannoth Kings' lair).
         var point = gamePoint(world);
