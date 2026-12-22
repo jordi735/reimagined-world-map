@@ -154,7 +154,7 @@ class RouteController {
      */
     void placeChanged(int player) {
         var next = route == null || running != null ? null
-            : route.ahead(lastPlayer).steps.stream().filter(Route.Step::isJump).findFirst().orElse(null);
+            : route.ahead(lastPlayer).firstJump();
         if (target >= 0 && (next == null || player < 0 || !near(player, next.last(), STRAY))) {
             freshWaits();
             start(true);

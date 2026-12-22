@@ -1,10 +1,18 @@
 package com.hdmapreforged;
 
+import net.runelite.api.coords.*;
+
 /** Instances whose template copies a place on the map (the map version's copies): their tiles as that place's. */
 class InstanceCopies {
     /** The place's tile for a template tile ({@code x y plane}), or null when no known copy holds it. */
     static int[] place(int x, int y, int plane) {
         return shift(x, y, plane, true);
+    }
+
+    /** The place's tile for a template tile; any other tile itself. */
+    static WorldPoint place(WorldPoint at) {
+        var place = place(at.getX(), at.getY(), at.getPlane());
+        return place == null ? at : new WorldPoint(place[0], place[1], place[2]);
     }
 
     /** The template tile for a tile of a copied place, or null when no known copy holds it: what the game draws there. */

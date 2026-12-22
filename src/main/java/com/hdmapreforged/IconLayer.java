@@ -170,8 +170,7 @@ class IconLayer implements MapView.Overlay, MapView.HitLayer {
         }
         var c = center(icon, projection);
         var back = MapView.upright(g, c.getX(), c.getY());
-        g.drawImage(sprite, (int) round(c.getX() - sprite.getWidth() / 2.0), (int) round(c.getY() - sprite.getHeight() / 2.0),
-            null);
+        PoiIcons.centred(g, sprite, c);
         // The quest's status at its lower right, upright with it.
         Color dot = view.filter.questStatus ? quest(icon) : null;
         if (dot != null) {

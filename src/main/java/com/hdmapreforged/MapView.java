@@ -1889,8 +1889,16 @@ class MapView extends JComponent {
             icon(g, right - CONTROL - 4, MARGIN, window.maximised ? "RESTORE" : "MAXIMISE", WHITE,
                 window::toggleMaximised, window.maximised ? "Make smaller" : t("mvFill"));
         }
+        int x = window != null ? right - CONTROL - 12 : w - MARGIN;
         if (iconsPanel != null) {
-            button(g, window != null ? right - CONTROL - 12 : w - MARGIN, MARGIN, "Icons", 28, 1, iconsPanel, t("t1"));
+            x -= button(g, x, MARGIN, "Icons", 28, 1, iconsPanel, t("t1")) + 6;
+        }
+        if (graveAt != null) {
+            // To the map it is on (a cave's too), with its card: Route is one click further.
+            button(g, x, MARGIN, "Your grave", 28, 1, () -> {
+                focus(graveAt);
+                select(grave);
+            }, t("mvGrave"));
         }
         icon(g, right, bottom, "MINUS", WHITE, () -> zoomBy(-1), "Zoom out");
         icon(g, right, bottom - CONTROL - 2, "PLUS", WHITE, () -> zoomBy(1), "Zoom in");

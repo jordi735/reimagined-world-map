@@ -423,10 +423,8 @@ public class HdMapReforgedPlugin extends Plugin {
         if (local == null) {
             return null;
         }
-        var at = WorldPoint.fromLocalInstance(client, local);
         // An instance copying a place on the map (the Watchtower's top floor): that place's tile.
-        var place = InstanceCopies.place(at.getX(), at.getY(), at.getPlane());
-        return place == null ? at : new WorldPoint(place[0], place[1], place[2]);
+        return InstanceCopies.place(WorldPoint.fromLocalInstance(client, local));
     }
 
     void updateUnlocks() {
@@ -799,24 +797,13 @@ public class HdMapReforgedPlugin extends Plugin {
 
     void tileLoaded() {
         if (repaintPending.compareAndSet(false, true)) {
-            invokeLater(() -> {
-                repaintPending.set(false);
-                refresh();
-            });
+            invokeLater(() -> repaintPending.set(false));
+            refreshLater();
         }
     }
 
     void refreshLater() {
         screens(s -> s.view.repaint());
-    }
-
-    void refresh() {
-        var s = screen;
-        var f = fullScreen;
-        if (s != null && f != null) {
-            s.view.repaint();
-            f.view.repaint();
-        }
     }
 
     /**
@@ -1051,79 +1038,77 @@ public class HdMapReforgedPlugin extends Plugin {
         }
     }
 
-    void switchVersion(String version, BaseMaps maps, MapData data, Map<String, byte[]> routeFiles, RouteTables tables,
-        int started) {
-        var cache = tiles;
-        var current = cache.version;
-        if (current != null && !current.equals(version)) {
-            // The tiles of the version in use carry over, but for those the server says changed.
-            // On the data thread: the upgrade may remove many files, too long for OkHttp's shared callback threads.
-            server.changes(version, current, changes -> runData(() -> {
-                // A later run has its own tiles, and another version wanted keeps the folder shown.
-                if (started != life.get()) {
-                    return;
-                }
-                if (!version.equals(wantedVersion)) {
-                    loaded(version);
-                    return;
-                }
-                if (changes != null && changes.from.equals(current)) {
-                    cache.upgrade(current, version, changes.changed, changes.removed);
-                }
-                publish(version, maps, data, routeFiles, tables, started);
-            }));
-            return;
-        }
-        publish(version, maps, data, routeFiles, tables, started);
-    }
-
     /**
      * A version's tiles, maps, places and route tables to the screens, the planner and the requirements read; only now
      * is it remembered for the next start and are the other versions' kept files removed. Data thread.
      */
-    void publish(String version, BaseMaps maps, MapData data, Map<String, byte[]> routeFiles, RouteTables tables,
+    void switchVersion(String version, BaseMaps maps, MapData data, Map<String, byte[]> routeFiles, RouteTables tables,
         int started) {
-        loaded(version);
-        // Before the needs below: its gates and shortcuts are among them.
-        // Stopped just now: shutDown's clear may be done, and a later run may use its own files already.
-        if (!RouteFiles.use(routeFiles, tables, () -> started == life.get())) {
+        Runnable publish = () -> {
+            loaded(version);
+            // Before the needs below: its gates and shortcuts are among them.
+            // Stopped just now: shutDown's clear may be done, and a later run may use its own files already.
+            if (!RouteFiles.use(routeFiles, tables, () -> started == life.get())) {
+                return;
+            }
+            tiles.setVersion(version);
+            int generation = dataGeneration.incrementAndGet();
+            currentVersion = version;
+            failedMaps = 0;
+            ServerCache.remember(home.joinSegment(ServerCache.KNOWN), version);
+            serverCache.prune("maps", version);
+            serverCache.prune("npcs", version);
+            screens(s -> s.view.setMapUnavailable(false));
+            // The places' needs, the game's icons' own and those of the bundled gates and shortcuts: a quest not watched
+            // counts as done.
+            var reads = new Unlocks.Watched(Stream.concat(Stream.concat(Poi.flatten(data.pois).stream(),
+                Poi.flatten(data.gameIcons).stream()).flatMap(poi -> Stream.concat(
+                poi.members().stream().map(member -> member.needs), poi.links().stream().map(link -> link.needs))),
+                RouteSource.fixedNeeds().stream()).collect(Collectors.toList()));
+            // Quest start icons show their quest's state.
+            data.icons.stream().filter(icon -> icon.poi.type == PoiType.QUEST_START).forEach(icon -> reads.add(icon.poi.name));
+            watched = reads;
+            route.setIcons(data.icons);
+            clientThread.invokeLater(() -> unlocksDirty = true);
+            var elements = data.icons.stream().filter(icon -> icon.element >= 0).map(icon -> icon.element)
+                .collect(Collectors.toCollection(HashSet::new));
+            whenGameLoaded(started, () -> GameIcons.loadElements(client, elements), () -> { });
+            invokeLater(() -> {
+                if (screen != null && generation == dataGeneration.get()) {
+                    // The game's icons with the data they belong to: a found shop is selected among them, a found passage
+                    // shown by the game's icon for that way in.
+                    for (var layer : gameIcons) {
+                        layer.setIcons(data.icons);
+                    }
+                    screen.setData(maps, data);
+                    fullScreen.setData(maps, data);
+                }
+            });
+            refreshLater();
+            route.loadPlanner();
+        };
+        var cache = tiles;
+        var current = cache.version;
+        if (current == null || current.equals(version)) {
+            publish.run();
             return;
         }
-        tiles.setVersion(version);
-        int generation = dataGeneration.incrementAndGet();
-        currentVersion = version;
-        failedMaps = 0;
-        ServerCache.remember(home.joinSegment(ServerCache.KNOWN), version);
-        serverCache.prune("maps", version);
-        serverCache.prune("npcs", version);
-        screens(s -> s.view.setMapUnavailable(false));
-        // The places' needs, the game's icons' own and those of the bundled gates and shortcuts: a quest not watched
-        // counts as done.
-        var reads = new Unlocks.Watched(Stream.concat(Stream.concat(Poi.flatten(data.pois).stream(),
-            Poi.flatten(data.gameIcons).stream()).flatMap(poi -> Stream.concat(
-            poi.members().stream().map(member -> member.needs), poi.links().stream().map(link -> link.needs))),
-            RouteSource.fixedNeeds().stream()).collect(Collectors.toList()));
-        // Quest start icons show their quest's state.
-        data.icons.stream().filter(icon -> icon.poi.type == PoiType.QUEST_START).forEach(icon -> reads.add(icon.poi.name));
-        watched = reads;
-        route.setIcons(data.icons);
-        clientThread.invokeLater(() -> unlocksDirty = true);
-        var elements = data.icons.stream().filter(icon -> icon.element >= 0).map(icon -> icon.element)
-            .collect(Collectors.toCollection(HashSet::new));
-        whenGameLoaded(started, () -> GameIcons.loadElements(client, elements), () -> { });
-        invokeLater(() -> {
-            if (screen != null && generation == dataGeneration.get()) {
-                // The game's icons with the data they belong to: a found shop is selected among them, a found passage
-                // shown by the game's icon for that way in.
-                for (var layer : gameIcons) {
-                    layer.setIcons(data.icons);
-                }
-                screen.setData(maps, data);
-                fullScreen.setData(maps, data);
+        // The tiles of the version in use carry over, but for those the server says changed.
+        // On the data thread: the upgrade may remove many files, too long for OkHttp's shared callback threads.
+        server.changes(version, current, changes -> runData(() -> {
+            // A later run has its own tiles, and another version wanted keeps the folder shown.
+            if (started != life.get()) {
+                return;
             }
-        });
-        refreshLater();
-        route.loadPlanner();
+            if (!version.equals(wantedVersion)) {
+                loaded(version);
+                return;
+            }
+            if (changes != null && changes.from.equals(current)) {
+                cache.upgrade(current, version, changes.changed, changes.removed);
+            }
+            publish.run();
+        }));
     }
 
     void runData(Runnable task) {

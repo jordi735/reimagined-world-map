@@ -54,9 +54,7 @@ class BigWindow {
         }
 
         public void componentResized(ComponentEvent e) {
-            if (isOpen()) {
-                place();
-            }
+            componentMoved(e);
         }
 
         public void componentHidden(ComponentEvent e) {
@@ -70,7 +68,7 @@ class BigWindow {
         }
 
         public void windowDeactivated(WindowEvent e) {
-            invokeLater(BigWindow.this::followGame);
+            windowActivated(e);
         }
     };
 
@@ -147,7 +145,7 @@ class BigWindow {
     }
 
     void close() {
-        if (window != null && window.isVisible()) {
+        if (isOpen()) {
             // No longer focusable, a focused window hands the keyboard back to the game's (setFocusableWindowState).
             window.setFocusableWindowState(false);
             window.setVisible(false);
@@ -167,15 +165,13 @@ class BigWindow {
      */
     boolean closeKey(KeyEvent e) {
         Object owner = e.getSource();
-        if (!isOpen() || menuOpen() || owner instanceof JTextComponent && (e.getKeyCode() != KeyEvent.VK_ESCAPE
-            || !((JTextComponent) owner).getText().isEmpty())) {
+        boolean escape = e.getKeyCode() == KeyEvent.VK_ESCAPE;
+        if (!isOpen() || menuOpen() || owner instanceof JTextComponent
+            && (!escape || !((JTextComponent) owner).getText().isEmpty()) || !escape && !isMapKey.test(e)) {
             return false;
         }
-        if (e.getKeyCode() == KeyEvent.VK_ESCAPE || isMapKey.test(e)) {
-            close();
-            return true;
-        }
-        return false;
+        close();
+        return true;
     }
 
     /** In a window kept unfocusable (see open), a click in {@code field} lets the window take the keyboard to type. */

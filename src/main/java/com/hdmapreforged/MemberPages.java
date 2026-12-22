@@ -6,7 +6,6 @@ import static com.hdmapreforged.FriendsWidget.*;
 import static com.hdmapreforged.MapView.*;
 
 import java.awt.*;
-import java.awt.image.*;
 import java.util.*;
 import lombok.*;
 import net.runelite.api.*;
