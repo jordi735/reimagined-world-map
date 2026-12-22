@@ -12,14 +12,14 @@ import lombok.*;
  * map version by the map server (the version's sea.bin), with its seas (its tables' seas). Immutable.
  */
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
-final class SeaMap {
+class SeaMap {
     /** No sea here. */
     static final byte NONE = -2;
     /** Sea no boat can cross yet. */
     static final byte CLOSED = -1;
 
     /** A sea the map version names (from the wiki's list). */
-    static final class Area {
+    static class Area {
         String name;
         int x, y;
         String hazard;
@@ -39,7 +39,7 @@ final class SeaMap {
         var sea = new SeaMap(RouteFiles.tables().seas);
         try (var in = new DataInputStream(RouteFiles.require(RouteFiles.DIR + "sea.bin"))) {
             for (int high; (high = in.read()) >= 0; ) {
-                byte[] cells = new byte[256];
+                var cells = new byte[256];
                 int region = high << 8 | in.readUnsignedByte();
                 in.readFully(cells);
                 sea.blocks[region] = cells;

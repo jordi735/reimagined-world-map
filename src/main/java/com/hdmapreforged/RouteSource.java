@@ -25,14 +25,14 @@ import net.runelite.api.coords.*;
 
 /** The jumps a route may take for this player. Thread-safe: requests come from Swing and the extras thread. */
 @RequiredArgsConstructor
-final class RouteSource {
+class RouteSource {
     static final int SNAP = 5, DOCK_REACH = 18, PORT_RADIUS = 24;
     /** How far from its dock a port's boat lies, at most (Port Piscarilius: 34 tiles). */
     static final int BOAT_REACH = 40;
     static final Pattern SAILING = Pattern.compile("\\b(\\d{1,3})\\s+Sailing", Pattern.CASE_INSENSITIVE);
 
     @RequiredArgsConstructor
-    static final class Options {
+    static class Options {
         final boolean teleports;
         @With
         final boolean sailing;
@@ -52,7 +52,7 @@ final class RouteSource {
 
     /** Tiles a kind of trip must save to be taken (a teleport for a few tiles wastes runes); search weight only. */
     @RequiredArgsConstructor
-    static final class Saving {
+    static class Saving {
         static final Saving NONE = new Saving(0, 0, 0, 0, 0, 0);
 
         final int teleport, shortcut, transport, canoe, carpet, ship;
@@ -116,7 +116,7 @@ final class RouteSource {
     /** Extra tiles a teleport off one's boat must save when only a shipwright can bring it back, or nobody can. */
     static final int SHIPWRIGHT = 100, STRANDED = 300;
 
-    final class Call {
+    class Call {
         final Unlocks realUnlocks, missingLevels;
         final ItemSnapshot missingItems;
         /** What may be used: carried, and with the bank's items too. */
@@ -477,7 +477,7 @@ final class RouteSource {
             if (plan != null) {
                 plan.things.forEach((node, name) -> {
                     // Each side: the route takes the one the game walks to as it is clicked (Pathfinder.steps).
-                    int[] at = plan.approach(node);
+                    var at = plan.approach(node);
                     var out = new ArrayList<Edge>();
                     List<String> features = name.startsWith(NEXUS + ": ") ? stream(name.substring(NEXUS.length() + 2)
                         .split(", ")).map(place -> "nexus:" + place).collect(toList())
@@ -591,9 +591,9 @@ final class RouteSource {
                         int colon = teleport.name.lastIndexOf(": ");
                         var place = colon < 0 ? teleport.name : teleport.name.substring(colon + 2);
                         var keyed = tables.box.get(place.toLowerCase(ROOT));
-                        addHouse(into, teleport.to, kind + teleport.name, 8, Said.NONE.withInHouse(kind.replace(": ", " ")
+                        addHouse(into, teleport.to, kind + teleport.name, 8, needsText(teleport.need, false).withInHouse(kind.replace(": ", " ")
                             + (keyed == null || mounted > 0 ? place : mounted == 0 ? keyed.substring(2) : keyed))
-                            .withBoxed(keyed == null || mounted >= 0 ? null : "Jwlry box " + keyed.charAt(0)),
+                            .withBoxChoice(mounted >= 0 || keyed == null ? null : keyed.replaceFirst(" ", ": ")),
                             options.saving.teleport);
                     }
                 }
@@ -604,7 +604,7 @@ final class RouteSource {
                 boolean obelisk = home.type == OBELISK && feature.equals("obelisk");
                 if ((obelisk || home.type == FAIRY_RING && feature.contains("fairy ring") || home.type == SPIRIT_TREE
                     && feature.contains("spirit tree")) && usable(home.need) && (obelisk || carried(home.type, home.need))) {
-                    addHouse(into, home.to, home.name, home.cost, Said.NONE.withBank(obelisk ? null
+                    addHouse(into, home.to, home.name, home.cost, needsText(home.need, false).withBank(obelisk ? null
                         : bankNeeds(home.type, home.need)).withInHouse(home.inHouse).withCodes(home.codes),
                         options.saving.tiles(home.type));
                 }
@@ -620,8 +620,9 @@ final class RouteSource {
             }
         }
 
-        Said needsText(Needs needs) {
-            if (needs.isEmpty()) {
+        /** Mounted jewellery and bank detours supply their own items but still need the player's unlocks. */
+        Said needsText(Needs needs, boolean checkItems) {
+            if (needs.isEmpty() || !checkItems && missingLevels == null) {
                 return Said.NONE;
             }
             if (missingLevels == null && missingItems == null) {
@@ -630,9 +631,13 @@ final class RouteSource {
             var parts = new ArrayList<String>();
             if (missingLevels != null) {
                 parts.addAll(unmetLines(missingLevels, needs));
+                var missing = missingLevels.missing(needs);
+                if (missing != null) {
+                    parts.add(missing);
+                }
             }
             List<Integer> unnamed = null;
-            if (missingItems != null && !missingItems.has(needs.items)) {
+            if (checkItems && missingItems != null && !missingItems.has(needs.items)) {
                 parts.add(missingItems(missingItems, needs.items, itemNames));
                 // Those the game names only once asked ("Item 995").
                 unnamed = Requirements.itemIds(needs.items).stream().filter(id -> itemNames != null
@@ -644,7 +649,7 @@ final class RouteSource {
         /** What a step needs, said: from the bank ({@link #bankNeeds}), else {@link #needsText}. */
         Said said(PoiType type, Needs needs) {
             var bank = bankNeeds(type, needs);
-            return bank != null ? Said.NONE.withBank(bank) : needsText(needs);
+            return needsText(needs, bank == null).withBank(bank);
         }
 
         /**
@@ -685,7 +690,7 @@ final class RouteSource {
      * where none.
      */
     static int booth(int stand) {
-        for (int[] row : tables().banks) {
+        for (var row : tables().banks) {
             if (row[1] == stand && stand >= 0 && row[2] >= 0) {
                 return row[2];
             }
@@ -695,7 +700,7 @@ final class RouteSource {
 
     /** Where to stand to use the bank whose icon is at {@code icon}: by each of its booths, else the icon itself. */
     static int[] bankStands(int icon) {
-        int[] stands = stream(tables().banks).filter(row -> row[0] == icon && row[1] >= 0)
+        var stands = stream(tables().banks).filter(row -> row[0] == icon && row[1] >= 0)
             .mapToInt(row -> row[1]).toArray();
         return stands.length > 0 ? stands : new int[]{icon};
     }
@@ -788,10 +793,11 @@ final class RouteSource {
     }
 
     static Said both(Said a, Said b) {
+        // What one lacks and what the bank gives stay apart, also when each way in has one of them.
         var need = a.text() == null ? b : b.text() == null ? a
-            : a.bank != null && b.bank != null ? a.withBank(join(a.bank, b.bank))
-            : a.lack != null && b.lack != null ? a.withLack(a.lack + ", " + b.lack).withUnnamed(join(a.unnamed, b.unnamed))
-            : a.and(b.text());
+            : (a.bank != null || a.lack != null) && (b.bank != null || b.lack != null) ? a.withBank(join(a.bank, b.bank))
+            .withLack(a.lack == null ? b.lack : b.lack == null ? a.lack : a.lack + ", " + b.lack)
+            .withUnnamed(join(a.unnamed, b.unnamed)) : a.and(b.text());
         return b.withLack(need.lack).withBank(need.bank).withNote(need.note).withUnnamed(need.unnamed);
     }
 

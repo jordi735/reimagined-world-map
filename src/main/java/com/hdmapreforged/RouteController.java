@@ -22,7 +22,7 @@ import lombok.extern.slf4j.*;
 @Slf4j
 @RequiredArgsConstructor
 @Accessors(fluent = true)
-final class RouteController {
+class RouteController {
     static final long FIRST_BACKOFF_MS = 3_000, MAX_BACKOFF_MS = 60_000;
     static final int MAX_AUTOMATIC = 6;
     /** Tiles from the route before the player counts as having left it: 10 away, as Shortest Path. */
@@ -112,6 +112,22 @@ final class RouteController {
         userAction();
         if (target >= 0) {
             start(true);
+        }
+    }
+
+    /**
+     * Unlocks changed by themselves (a level, a scroll read, a timer): searched again only when they give or take a way or
+     * change what one lacks, keeping the waits and what was proved out of reach; a planned route stays.
+     */
+    void unlocksChanged() {
+        if (target >= 0 && running != null) {
+            // It was asked with the old ones.
+            start(true);
+        } else if (target >= 0 && (route == null || asked != null)) {
+            var request = requests.apply(target);
+            if (request != null && (asked == null || !asked.sameNeeds(request))) {
+                start(request, true);
+            }
         }
     }
 

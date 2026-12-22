@@ -14,7 +14,7 @@ import net.runelite.client.util.*;
  * read from Swing.
  */
 @RequiredArgsConstructor
-final class ItemNames implements IntFunction<String> {
+class ItemNames implements IntFunction<String> {
     final ClientThread clientThread;
     final ItemManager itemManager;
     final Map<Integer, String> names = new ConcurrentHashMap<>();

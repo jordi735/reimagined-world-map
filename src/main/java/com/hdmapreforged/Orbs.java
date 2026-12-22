@@ -18,10 +18,10 @@ class Orbs {
 
     @RequiredArgsConstructor
     enum Kind {
-        HITPOINTS(OrbFiller.HITPOINTS, OrbIcon.HITPOINTS, new Color(170, 40, 40)),
-        PRAYER(OrbFiller.PRAYER, OrbIcon.PRAYER, new Color(40, 140, 170)),
-        RUN(OrbFiller.RUN, OrbIcon.RUN, new Color(180, 150, 40)),
-        SPECIAL(OrbFiller.SPECIAL, OrbIcon.SPECIAL, new Color(60, 150, 70));
+        HITPOINTS(OrbFiller.HITPOINTS, OrbIcon.HITPOINTS, new Color(0xaa2828)),
+        PRAYER(OrbFiller.PRAYER, OrbIcon.PRAYER, new Color(0x288caa)),
+        RUN(OrbFiller.RUN, OrbIcon.RUN, new Color(0xb49628)),
+        SPECIAL(OrbFiller.SPECIAL, OrbIcon.SPECIAL, new Color(0x3c9646));
 
         final int filler, icon;
         /** Used before the game's sprites load. */
@@ -38,12 +38,12 @@ class Orbs {
         if (frame != null) {
             g.drawImage(frame, x, y, null);
         } else {
-            g.setColor(new Color(40, 36, 30));
+            g.setColor(new Color(0x28241e));
             g.fillRoundRect(x, y + 6, WIDTH - 4, HEIGHT - 12, 10, 10);
             g.fillOval(x + ORB_X - 3, y + ORB_Y - 3, ORB + 6, ORB + 6);
         }
         int ox = x + ORB_X, oy = y + ORB_Y;
-        orb(g, sprites.apply(EMPTY), ox, oy, new Color(20, 20, 20));
+        orb(g, sprites.apply(EMPTY), ox, oy, new Color(0x141414));
         int filled = (int) round(ORB * left);
         Shape clip = g.getClip();
         g.clipRect(ox, oy + ORB - filled, ORB, filled);

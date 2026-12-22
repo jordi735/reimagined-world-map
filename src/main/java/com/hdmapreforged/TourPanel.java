@@ -21,7 +21,7 @@ import net.runelite.client.ui.*;
 
 /** The "Custom routes" panel, where the search results show: pick, name, order and run the player's routes. Swing thread. */
 @RequiredArgsConstructor
-final class TourPanel {
+class TourPanel {
     interface Actions {
         List<Tour> tours();
 

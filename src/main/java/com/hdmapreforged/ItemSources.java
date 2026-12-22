@@ -10,9 +10,9 @@ import net.runelite.api.coords.*;
  * monsters that drop it; also a shop's wares, each with the stock it keeps.
  */
 @RequiredArgsConstructor
-final class ItemSources {
+class ItemSources {
     @RequiredArgsConstructor
-    static final class Store {
+    static class Store {
         final String shop;
         final WorldPoint point;
         final int stock;
@@ -21,7 +21,7 @@ final class ItemSources {
     }
 
     @RequiredArgsConstructor
-    static final class Ware {
+    static class Ware {
         final String item;
         /** The game's item id, for its picture. */
         final int itemId, stock;
@@ -29,7 +29,7 @@ final class ItemSources {
 
     /** A spot where the item lies on the ground, with how many lie there. */
     @RequiredArgsConstructor
-    static final class Ground {
+    static class Ground {
         final WorldPoint point;
         final int count;
         final String location;
@@ -37,7 +37,7 @@ final class ItemSources {
 
     /** A monster that drops the item, and how rarely ("Always", "3/128"). */
     @RequiredArgsConstructor
-    static final class Dropper {
+    static class Dropper {
         final int npc;
         final String name, rarity;
         /** The monster's version that drops it when not the standard one ("Wilderness Slayer Cave"); else "". */

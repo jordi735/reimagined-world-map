@@ -6,7 +6,11 @@ A world map made from the game's own map, zoomable down to the tile, with every 
 
 When Clue Scroll or Quest Helper places a marker, right-click anywhere on the map and choose **Center on clue scroll** or **Center on quest objective**. The map favors nearby markers on your floor and leaves your route unchanged.
 
+In **Map** settings, adjust **Scroll zoom speed** for a mouse or trackpad and **Objective size** for quest markers and route arrows. You can hide kingdom, ocean and sea names separately. **Map link colour** and **Map link font size** also apply to *Nearest teleports to here*.
+
 Click a place and the map plans the way there from where you stand, with the teleports, transport and items you have, drawn on the map, the ground and the minimap. Your own house is mapped the first time you are in it, with its portals, jewellery box, fairy ring and spirit tree, so routes go through it.
+
+With **Highlight route items** enabled under **Route**, the next teleport is highlighted in supported item submenus and in your house's jewellery box. You choose the destination yourself.
 
 ![A route through your house](images/house.png) ![The route on the ground](images/route.png)
 

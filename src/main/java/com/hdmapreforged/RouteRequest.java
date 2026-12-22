@@ -7,7 +7,7 @@ import lombok.*;
 /** Immutable; {@code withX}: the same with another field. */
 @With
 @AllArgsConstructor
-final class RouteRequest {
+class RouteRequest {
     /**
      * Past it the search stops where it is, without a verdict. A flood of the world is about 1.7 million nodes (and
      * the search table about 100 MB), which only a far trip with no way there at all still takes: a target shut off
@@ -71,6 +71,15 @@ final class RouteRequest {
         return sailingLevel == other.sailingLevel && noWild == other.noWild
             && (boat == null ? other.boat == null : other.boat != null && boat.sameWays(other.boat))
             && same(edges, other.edges) && same(startEdges, other.startEdges);
+    }
+
+    /** The same ways, of which one lacks the same. */
+    boolean sameNeeds(RouteRequest other) {
+        return sameWays(other) && lacks(edges).equals(lacks(other.edges)) && lacks(startEdges).equals(lacks(other.startEdges));
+    }
+
+    static List<String> lacks(List<Edge> edges) {
+        return edges.stream().map(e -> String.valueOf(e.said.lack)).collect(Collectors.toList());
     }
 
     static boolean same(List<Edge> a, List<Edge> b) {

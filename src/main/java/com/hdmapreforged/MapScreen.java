@@ -159,7 +159,7 @@ class MapScreen extends JPanel implements Listener {
     /** Null until the route feature is set up. */
     TourPanel tours;
 
-    static final Color ROUTES_OPEN = new Color(60, 66, 44, 235);
+    static final Color ROUTES_OPEN = new Color(0xeb3c422c, true);
 
     void setTours(TourPanel.Actions actions) {
         boolean first = tours == null;
@@ -404,8 +404,9 @@ class MapScreen extends JPanel implements Listener {
 
     void setUnlocks(Unlocks unlocks) {
         view.setUnlocks(unlocks);
-        if (card.poi != null) {
-            // Only a place's details show what the unlocks decide: requirements met, a quest's state.
+        if (card.nearestTo != null && config.onlyUsable()) {
+            card.showNearest(card.nearestTo, nearestTeleports(card.nearestTo));
+        } else if (card.poi != null) {
             card.refresh();
         }
     }
@@ -489,7 +490,7 @@ class MapScreen extends JPanel implements Listener {
 
     void updateSearchMode() {
         searchMode.setIcon(new ImageIcon(mode == MONSTERS ? dotIcon()
-            : icon(14, mode == ITEMS ? "ITEM" : mode == PLACES ? "PIN" : "ALL")));
+            : badge(mode == ITEMS ? "ITEM" : mode == PLACES ? "PIN" : "ALL")));
         searchMode.setToolTipText(mode.tooltip);
         search.repaint();
     }
@@ -670,7 +671,7 @@ class MapScreen extends JPanel implements Listener {
         var menu = new ArrayList<JMenuItem>();
         Consumer<String> find = items ? npcs::findItem : npcs::findMonster;
         var titles = items ? world.get().itemSuggestions(typed, max) : world.get().npcSuggestions(typed, max);
-        var mark = titles.isEmpty() ? null : new ImageIcon(items ? icon(14, "ITEM") : dotIcon());
+        var mark = titles.isEmpty() ? null : new ImageIcon(items ? badge("ITEM") : dotIcon());
         for (var title : titles) {
             var suggestion = plainItem(title);
             suggestion.setIcon(mark);

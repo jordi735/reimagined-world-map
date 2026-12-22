@@ -1,5 +1,6 @@
 package com.hdmapreforged;
 
+import com.google.common.primitives.Ints;
 import static java.util.Locale.ROOT;
 import static net.runelite.api.gameval.VarPlayerID.*;
 
@@ -16,7 +17,7 @@ import net.runelite.api.*;
  * judge counts as met, so icons are only hidden when a requirement is certainly missing.
  */
 @EqualsAndHashCode(exclude = "usable")
-final class Unlocks {
+class Unlocks {
     /** A varbit condition ("4070=0"), or a varp one with a p ("p4130>11999"). */
     static final Pattern VAR = Pattern.compile("(p?)(\\d+)([=<>&^])(\\d+)");
 
@@ -33,7 +34,7 @@ final class Unlocks {
     static final int HOME_WAIT = 30, MINIGAME_WAIT = 20;
 
     /** The quests, varbits and varps the loaded requirements name, worked out once per data load. */
-    static final class Watched {
+    static class Watched {
         final Set<Quest> quests = new LinkedHashSet<>();
         /** Sorted. */
         final int[] varbits, varps;
@@ -51,8 +52,8 @@ final class Unlocks {
             // Not named by any table: fairy rings without a staff (RouteSource.carried).
             ids.add(LUMBRIDGE_ELITE);
             names.forEach(this::add);
-            varbits = ids.stream().mapToInt(Integer::intValue).toArray();
-            varps = varpIds.stream().mapToInt(Integer::intValue).toArray();
+            varbits = Ints.toArray(ids);
+            varps = Ints.toArray(varpIds);
         }
 
         void add(String name) {
@@ -167,7 +168,6 @@ final class Unlocks {
         return null;
     }
 
-    /** False only when a requirement is certainly not met. */
     /** A quest start icon's dot: green finished, yellow started, red not; null when not read. */
     Color questColor(String name) {
         var key = name.toLowerCase(ROOT);
@@ -176,6 +176,7 @@ final class Unlocks {
             : Color.RED;
     }
 
+    /** False only when a requirement is certainly not met. */
     boolean usable(Needs needs) {
         if (needs.isEmpty()) {
             return true;
@@ -184,7 +185,7 @@ final class Unlocks {
         if (known != null) {
             return known;
         }
-        boolean result = check(needs);
+        boolean result = missingVar(needs.varbits) == null && RouteSource.unmetLines(this, needs).isEmpty();
         if (usable.size() < CACHED) {
             usable.put(needs, result);
         }
@@ -200,15 +201,16 @@ final class Unlocks {
         return value != null && value == 1;
     }
 
-    boolean check(Needs needs) {
-        return RouteSource.unmetLines(this, needs).isEmpty() && vars(needs.varbits, varbits, varps);
+    String missing(Needs needs) {
+        var key = missingVar(needs.varbits);
+        return key == null ? null : RouteFiles.tables().unlocks.getOrDefault(key, "Unlock");
     }
 
     /**
-     * Conditions like {@code "4070=0;6069<3;4560&2;p4130>11999"} (a p: a varp). {@code "5 of 12^2;p30^9"}: at least 5
-     * of those with a ^ are above their number (the Nightmare Zone's quests).
+     * The first unmet condition in {@code "4070=0;6069<3;4560&2;p4130>11999"} (p for a varp), else null.
+     * For the Nightmare Zone, "of" means too few of the quests marked with ^ are done.
      */
-    static boolean vars(String column, Map<Integer, Integer> varbits, Map<Integer, Integer> varps) {
+    String missingVar(String column) {
         var matcher = VAR.matcher(column);
         int of = column.indexOf(" of "), some = of < 0 ? 0 : number(column.substring(0, of));
         while (matcher.find()) {
@@ -220,9 +222,9 @@ final class Unlocks {
             if (op.equals("^")) {
                 some -= ok ? 1 : 0;
             } else if (!ok) {
-                return false;
+                return matcher.group();
             }
         }
-        return some <= 0;
+        return some <= 0 ? null : "of";
     }
 }

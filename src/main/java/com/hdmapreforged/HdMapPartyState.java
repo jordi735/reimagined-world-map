@@ -62,14 +62,14 @@ public class HdMapPartyState extends PartyMemberMessage {
         IntUnaryOperator level = v -> max(0, min(255, v));
         IntUnaryOperator[] checks = {item, v -> max(0, v), item, level, level, v -> max(0, min(200_000_000, v))};
         int[][] got = {i, q, e, s, b, x};
-        int[][] out = new int[SIZES.length][];
+        var out = new int[SIZES.length][];
         for (int k = 0; k < out.length; k++) {
             boolean whole = w || before == null;
             out[k] = whole ? new int[SIZES[k]] : before[k].clone();
             if (whole) {
                 Arrays.fill(out[k], k == 0 || k == 2 ? -1 : 0);
             }
-            int[] values = got[k] == null ? new int[0] : got[k];
+            var values = got[k] == null ? new int[0] : got[k];
             for (int n = 0; n < values.length - (whole ? 0 : 1); n += whole ? 1 : 2) {
                 int at = whole ? n : values[n];
                 if (at >= 0 && at < out[k].length) {
@@ -97,7 +97,7 @@ public class HdMapPartyState extends PartyMemberMessage {
         if (n == 0) {
             return null;
         }
-        int[] pairs = new int[2 * n];
+        var pairs = new int[2 * n];
         for (int k = 0, at = 0; k < now.length; k++) {
             if (before[k] != now[k]) {
                 pairs[at++] = k;

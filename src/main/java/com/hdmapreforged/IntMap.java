@@ -3,7 +3,7 @@ package com.hdmapreforged;
 import java.util.*;
 
 /** Int keys to int values in open addressing arrays, for the search's hot loop (no boxing). Not thread-safe. */
-final class IntMap {
+class IntMap {
     /** Returned for a missing key; never a key itself. */
     static final int MISSING = Integer.MIN_VALUE;
     int[] keys, values;

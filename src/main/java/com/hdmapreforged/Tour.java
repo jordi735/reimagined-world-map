@@ -9,9 +9,9 @@ import net.runelite.api.coords.*;
  * A custom route: stops (a place, or a kind of place resolved to the nearest one) and the ways it leaves out, kept as
  * text in settings; the same text, with {@code |} between the cells, is what Export copies and Import reads.
  */
-final class Tour {
+class Tour {
     @RequiredArgsConstructor
-    static final class Stop {
+    static class Stop {
         final String name;
         final WorldPoint point;
         /** Null for a fixed place. */
@@ -247,8 +247,8 @@ final class Tour {
         long unreachable = Long.MAX_VALUE / 4;
         int full = 1 << n;
         // Per set of places visited, last place and whether the once-only teleport was taken (0 or 1).
-        long[][][] best = new long[full][n][2];
-        int[][][] from = new int[full][n][2];
+        var best = new long[full][n][2];
+        var from = new int[full][n][2];
         for (var row : best) {
             for (var used : row) {
                 Arrays.fill(used, unreachable);

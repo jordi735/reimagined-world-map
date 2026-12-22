@@ -10,7 +10,7 @@ import java.util.function.*;
  * PatchImplementation.SPIRIT_TREE); any other value (growing, diseased, dead, to check, weeds) is none. Kept per account
  * (RS profile key {@link #KEY}); a patch not visited since is not known, so not used.
  */
-final class Planted {
+class Planted {
     static final String KEY = "plantedSpiritTrees";
     /** The patch state of a grown spirit tree one can travel by. */
     static final int GROWN = 20;
@@ -38,7 +38,7 @@ final class Planted {
     boolean update(int region, IntUnaryOperator varbit) {
         // As the travel table's stops are named: the patch's varbit, then its regions.
         for (var patch : RouteFiles.tables().patches.entrySet()) {
-            int[] read = patch.getValue();
+            var read = patch.getValue();
             for (int i = 1; i < read.length; i++) {
                 if (read[i] == region) {
                     var name = patch.getKey();

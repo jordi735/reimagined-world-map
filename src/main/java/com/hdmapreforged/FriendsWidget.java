@@ -22,8 +22,8 @@ import lombok.*;
  */
 @RequiredArgsConstructor
 class FriendsWidget implements Widget {
-    static final Color OTHER_WORLD = new Color(255, 190, 120), FRIEND = new Color(150, 150, 160);
-    static final Color WORLD = new Color(190, 190, 195);
+    static final Color OTHER_WORLD = new Color(0xffbe78), FRIEND = new Color(0x9696a0);
+    static final Color WORLD = new Color(0xbebec3);
     static final Font ROW = new Font(Font.SANS_SERIF, Font.PLAIN, 13);
     static final int WIDTH = 256, LEFT = 12, ROW_HEIGHT = 22;
     static final NumberFormat AMOUNT = NumberFormat.getIntegerInstance();

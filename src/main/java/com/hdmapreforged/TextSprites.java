@@ -7,7 +7,7 @@ import java.util.List;
 
 /** Outlined map text, rendered once then copied (each label is nine antialiased strings). Swing thread only. */
 class TextSprites {
-    static final Color OUTLINE = new Color(0, 0, 0, 200);
+    static final Color OUTLINE = new Color(0xc8000000, true);
 
     /** By text, font, colour and device scale (in tenths); at most 1500. */
     final Map<List<Object>, BufferedImage> cache = new LruMap<>(256, 1500);
@@ -20,9 +20,9 @@ class TextSprites {
         g.setFont(font);
         var metrics = g.getFontMetrics();
         int ascent = metrics.getAscent();
-        BufferedImage sprite = cache.computeIfAbsent(key, k -> PoiIcons.sprite(metrics.stringWidth(text) + 4,
+        var sprite = cache.computeIfAbsent(key, k -> PoiIcons.sprite(metrics.stringWidth(text) + 4,
             metrics.getHeight() + 4, device, sg -> {
-                sg.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+                PoiIcons.smoothText(sg);
                 sg.setFont(font);
                 outlined(sg, text, 2, 2 + ascent, color);
             }));

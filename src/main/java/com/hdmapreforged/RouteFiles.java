@@ -11,7 +11,7 @@ import java.util.zip.*;
  * The route planner's files (passages, the collision map, the tables) of a map version's route.zip from the map server,
  * so they are fixed without a plugin update; before one is given (tests, development tools) the classpath.
  */
-final class RouteFiles {
+class RouteFiles {
     /** Where the route tables lie on the classpath; a route.zip holds them by their file names alone. */
     static final String DIR = "/com/hdmapreforged/route/";
     static final int MAX_FILE_BYTES = 16 * 1024 * 1024, MAX_TOTAL_BYTES = 32 * 1024 * 1024, MAX_FILES = 100;
@@ -21,12 +21,6 @@ final class RouteFiles {
     static volatile RouteTables classpath = new RouteTables();
     /** A version's tables for this thread alone, while its places are read before it is shown. */
     static final ThreadLocal<RouteTables> READING = new ThreadLocal<>();
-
-    /** Uses a map version's route.zip: its files by name ("collision.zip"), its tables bound by {@code gson}. */
-    static void use(byte[] zip, Gson gson) throws IOException {
-        var read = unzip(zip);
-        use(read, tables(gson, read));
-    }
 
     /** Uses these files and tables; null: the classpath's (none in a player's plugin). */
     static synchronized void use(Map<String, byte[]> given, RouteTables read) {
@@ -55,7 +49,7 @@ final class RouteFiles {
     /** The tables in use: this thread's version being read, else the version's, else the classpath's. */
     static RouteTables tables() {
         var reading = READING.get();
-        return reading != null ? reading : tables != null ? tables : classpath;
+        return reading != null ? reading : Objects.requireNonNullElse(tables, classpath);
     }
 
     /** A route.zip's tables.json as Gson binds it. */
@@ -115,7 +109,7 @@ final class RouteFiles {
         if (files != null) {
             return true;
         }
-        try (InputStream in = RouteFiles.class.getResourceAsStream(CollisionMap.RESOURCE)) {
+        try (var in = open(CollisionMap.RESOURCE)) {
             return in != null;
         } catch (IOException e) {
             return false;

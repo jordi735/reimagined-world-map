@@ -8,7 +8,7 @@ import java.util.*;
  * once made.
  */
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
-final class EdgeIndex {
+class EdgeIndex {
     final IntMap slots;
     final int[][] lists;
     final int offset;
@@ -16,7 +16,7 @@ final class EdgeIndex {
     static EdgeIndex of(List<Edge> edges, int offset, boolean byDestination) {
         var slots = new IntMap(edges.size());
         int count = 0;
-        int[] counts = new int[edges.size()];
+        var counts = new int[edges.size()];
         for (var e : edges) {
             int key = byDestination ? e.to : e.from;
             if (key == Edge.ANYWHERE) {
@@ -29,7 +29,7 @@ final class EdgeIndex {
             }
             counts[slot]++;
         }
-        int[][] made = new int[count][];
+        var made = new int[count][];
         for (int i = 0; i < made.length; i++) {
             made[i] = new int[counts[i]];
             counts[i] = 0;

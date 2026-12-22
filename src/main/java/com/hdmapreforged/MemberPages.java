@@ -20,7 +20,7 @@ class MemberPages {
     static final String[] PAGES = {"Items", "Worn", "Skills", "Session"};
     /** The page of what they gained this session. */
     static final int SESSION = 3;
-    static final Color BOOSTED = new Color(120, 220, 120), DRAINED = new Color(230, 120, 110);
+    static final Color BOOSTED = new Color(0x78dc78), DRAINED = new Color(0xe6786e);
     static final Orbs.Kind[] ORBS = Orbs.Kind.values();
     static final int SLOT_W = 48, SLOT_H = 40, SKILL_W = 74, SKILL_H = 30, TABS_H = 26;
     /** A session row: an item picture high. */
@@ -53,9 +53,9 @@ class MemberPages {
         var metrics = g.getFontMetrics();
         for (int k = 0; k < PAGES.length; k++) {
             var tab = roundRect(x + k * tabW, top, tabW - 4, 20, 8);
-            g.setColor(k == page ? new Color(70, 76, 88, 235) : clicks.hovered(tab) ? CONTROL_HOVER : new Color(40, 43, 50, 220));
+            g.setColor(k == page ? new Color(0xeb464c58, true) : clicks.hovered(tab) ? CONTROL_HOVER : new Color(0xdc282b32, true));
             g.fill(tab);
-            g.setColor(k == page ? Color.WHITE : new Color(180, 180, 186));
+            g.setColor(k == page ? Color.WHITE : new Color(0xb4b4ba));
             text(g, PAGES[k], tab.getCenterX() - metrics.stringWidth(PAGES[k]) / 2.0, top + 14);
             int chosen = k;
             clicks.add(tab, () -> {
@@ -128,7 +128,7 @@ class MemberPages {
                     drop.quantity > 1 ? AMOUNT.format(drop.quantity) + " × " + name : name);
             }
         }
-        int[] best = got.best(6);
+        var best = got.best(6);
         double cell = w / 3;
         for (int k = 0; k < best.length; k++) {
             var icon = party.skill(best[k]);
@@ -175,7 +175,7 @@ class MemberPages {
     }
 
     void slot(Graphics2D g, double x, double y, double w, int id, int quantity) {
-        BufferedImage image = id < 0 ? null : party.item(id, max(1, quantity));
+        var image = id < 0 ? null : party.item(id, max(1, quantity));
         if (image != null) {
             g.drawImage(image, (int) (x + (w - image.getWidth()) / 2), (int) (y + (SLOT_H - image.getHeight()) / 2.0), null);
         }

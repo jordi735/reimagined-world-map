@@ -8,7 +8,7 @@ import lombok.*;
  * request only when the requirements are met.
  */
 @RequiredArgsConstructor
-final class ShortcutPassage {
+class ShortcutPassage {
     final Edge edge;
     /**
      * Its shortcuts.tsv rows' Needs columns (skills, items, quests, varbits), first row first: any one met will do (a

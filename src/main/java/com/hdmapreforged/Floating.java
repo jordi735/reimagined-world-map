@@ -9,7 +9,7 @@ import net.runelite.client.ui.*;
 class Floating extends JPanel {
     static final int BAR = 24;
     /** The soft white of names and buttons on the map. */
-    static final Color LIGHT = new Color(200, 200, 205);
+    static final Color LIGHT = new Color(0xc8c8cd);
 
     final JPanel bar = new JPanel(new BorderLayout(4, 0)), body = new JPanel(new BorderLayout());
     final JButton fold = small("–", "Fold up");
@@ -21,7 +21,7 @@ class Floating extends JPanel {
         setVisible(false);
         setBorder(BorderFactory.createLineBorder(MapView.CONTROL_EDGE));
         setBackground(ColorScheme.DARKER_GRAY_COLOR);
-        bar.setBackground(new Color(24, 26, 30));
+        bar.setBackground(new Color(0x181a1e));
         bar.setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 2));
         var name = new JLabel(title);
         name.setForeground(LIGHT);

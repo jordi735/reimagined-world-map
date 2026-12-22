@@ -9,7 +9,7 @@ import lombok.*;
  * instead ({@code complement}). Immutable once made.
  */
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
-final class Reached {
+class Reached {
     final NodeSet nodes;
     final boolean complement;
 

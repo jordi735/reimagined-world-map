@@ -10,7 +10,7 @@ import lombok.experimental.*;
  * house; entering by a house portal may be a friend's. Client thread only.
  */
 @Accessors(fluent = true)
-final class HouseTracker {
+class HouseTracker {
     static final int PORTAL_RADIUS = 12;
     /** How long a choice at a house portal is kept: the walk to the portal, not a later visit. */
     static final int CHOICE_TICKS = 30;

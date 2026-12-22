@@ -17,9 +17,9 @@ import javax.swing.*;
 import net.runelite.api.coords.*;
 
 /** The route's panels for the sidebar and the map's card: the step list, the "Now" box, and the pieces they are made of. */
-final class RoutePanels {
+class RoutePanels {
 
-    static final Color SEA = new Color(64, 200, 255), NOTE = new Color(255, 190, 120);
+    static final Color SEA = new Color(0x40c8ff), NOTE = new Color(0xffbe78);
 
     static JComponent nowBox(Route left, int width, Color walk, Color jump) {
         var box = edgeBox(walk);
@@ -124,7 +124,7 @@ final class RoutePanels {
             var bring = bring(route);
             if (bring != null) {
                 // Vines, jungle and webs do not stop the route: what to take along.
-                panel.add(label("Bring: " + bring, width, new Color(150, 220, 150)));
+                panel.add(label("Bring: " + bring, width, new Color(0x96dc96)));
             }
             int number = 1;
             boolean unsure = false;

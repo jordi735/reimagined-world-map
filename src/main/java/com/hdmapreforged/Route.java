@@ -10,7 +10,7 @@ import lombok.*;
 /** The result of a search: the steps, and how the target was reached (or why not). */
 @With(PACKAGE)
 @AllArgsConstructor(access = PRIVATE)
-final class Route {
+class Route {
     enum Outcome {
         FOUND,
         NEAREST,
@@ -19,7 +19,7 @@ final class Route {
     }
 
     @AllArgsConstructor
-    static final class Obstacle {
+    static class Obstacle {
         final int at;
         /** "Chop-down Vines (bring an axe)", with what it takes ("an axe"). */
         final String text, tool;
@@ -32,7 +32,7 @@ final class Route {
     @AllArgsConstructor
     @NoArgsConstructor(force = true)
     @With(PACKAGE)
-    static final class Said {
+    static class Said {
         static final Said NONE = new Said();
 
         /** What the player lacks ("45 Sailing, 3200 × Coins"), as "You lack: " says it; else null. */
@@ -47,8 +47,8 @@ final class Route {
         final String into;
         /** A way into one's house as said in a long text ("TP house"). */
         final String brief;
-        /** What a house step uses in the house, as the game says it ("Jewellery box 5 Burthorpe"), and in a long text ("Jwlry box 5"). */
-        final String inHouse, boxed;
+        /** What a house step uses there ("Jewellery box 5 Burthorpe") and the matching box button ("5: Burthorpe"). */
+        final String inHouse, boxChoice;
         /** A fairy ring's codes, in the order dialled. */
         final List<String> codes;
         /** The ids of items in {@link #lack} the game had not named yet ("Item 995"). */
@@ -69,7 +69,7 @@ final class Route {
 
     @With(PACKAGE)
     @AllArgsConstructor
-    static final class Step {
+    static class Step {
         enum Kind {
             WALK, SAIL, STAIRS, ENTRANCE, TELEPORT, TRANSPORT, SHIP, BOARD, DISEMBARK, HOUSE,
             /** Take from the bank what the steps after it need ({@link BankDetour}): both points the bank's tile. */
@@ -217,7 +217,7 @@ final class Route {
                 var obstaclesLeft = step.obstacles.stream()
                     .filter(o -> Arrays.stream(rest).anyMatch(p -> p == o.at)).collect(Collectors.toList());
                 int cut = bestIndex;
-                int[] doorsLeft = Arrays.stream(step.doors).filter(k -> k > cut).map(k -> k - cut).toArray();
+                var doorsLeft = Arrays.stream(step.doors).filter(k -> k > cut).map(k -> k - cut).toArray();
                 // A walk's detail names its obstacles: only those still ahead.
                 String detail = step.kind != Step.Kind.WALK ? step.detail : obstaclesLeft.isEmpty() ? null
                     : obstaclesLeft.stream().map(o -> o.text).distinct().collect(Collectors.joining("; "));
@@ -250,6 +250,10 @@ final class Route {
 
     boolean has(Step.Kind kind) {
         return first(kind) != null;
+    }
+
+    Step firstJump() {
+        return steps.stream().filter(Step::isJump).findFirst().orElse(null);
     }
 
     Step first(Step.Kind kind) {

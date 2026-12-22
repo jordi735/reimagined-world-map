@@ -149,15 +149,12 @@ class IconLayer implements MapView.Overlay, MapView.HitLayer {
         for (var list : near(drawnByRegion, projection, -r, -r, projection.width() + r, projection.height() + r)) {
             for (var icon : list) {
                 double sx = projection.screenX(icon.drawn.getX()), sy = projection.screenY(icon.drawn.getY());
-                if (!(sx < -r - 2 || sy < -r - 2 || sx > projection.width() + r + 2 || sy > projection.height() + r + 2
-                    || last.contains(icon))) {
+                if (projection.inView(sx, sy, r + 2) && !last.contains(icon)) {
                     paintIcon(g, projection, icon, px, drawn);
                 }
             }
         }
-        for (var icon : last) {
-            paintIcon(g, projection, icon, px, drawn);
-        }
+        last.forEach(icon -> paintIcon(g, projection, icon, px, drawn));
         if (later) {
             view.repaint();
         }
@@ -224,7 +221,7 @@ class IconLayer implements MapView.Overlay, MapView.HitLayer {
         int w = sprite.getWidth() * times, h = sprite.getHeight() * times;
         var out = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
         var g = out.createGraphics();
-        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+        PoiIcons.pixelArt(g);
         g.drawImage(sprite, 0, 0, w, h, null);
         g.dispose();
         scaledPixels += w * h;
@@ -371,7 +368,7 @@ class IconLayer implements MapView.Overlay, MapView.HitLayer {
                 continue;
             }
             var c = center(icon, projection);
-            if (c.getX() < -r || c.getY() < -r || c.getX() > projection.width() + r || c.getY() > projection.height() + r) {
+            if (!projection.inView(c.getX(), c.getY(), r)) {
                 continue;
             }
             var sprite = GameIcons.element(icon.element);

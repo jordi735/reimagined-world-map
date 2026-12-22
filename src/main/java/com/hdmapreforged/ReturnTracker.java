@@ -5,7 +5,7 @@ package com.hdmapreforged;
  * the Shipyard), so a route from inside knows where the exit leads. Not known when the player was inside already (logged
  * in there). Client thread only.
  */
-final class ReturnTracker {
+class ReturnTracker {
     int lastOutside = -1;
     ReturnAreas.Area inside;
     int exit = -1;

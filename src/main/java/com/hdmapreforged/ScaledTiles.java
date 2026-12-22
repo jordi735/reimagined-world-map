@@ -143,7 +143,7 @@ class ScaledTiles {
             }
             // Meanwhile scaled the fast way, as while moving.
             Object hint = g.getRenderingHint(KEY_INTERPOLATION);
-            g.setRenderingHint(KEY_INTERPOLATION, VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+            PoiIcons.pixelArt(g);
             g.drawImage(source, x, y, x + width, y + height, sx, sy, sx + part, sy + part, null);
             if (hint != null) {
                 g.setRenderingHint(KEY_INTERPOLATION, hint);
@@ -182,7 +182,7 @@ class ScaledTiles {
         var scaled = new BufferedImage(width, rows, source.getColorModel().hasAlpha()
             ? BufferedImage.TYPE_INT_ARGB_PRE : BufferedImage.TYPE_INT_RGB);
         var g = scaled.createGraphics();
-        g.setRenderingHint(KEY_INTERPOLATION, VALUE_INTERPOLATION_BILINEAR);
+        PoiIcons.interpolate(g, false);
         g.setRenderingHint(KEY_RENDERING, VALUE_RENDER_QUALITY);
         g.drawImage(source, 0, -top, width, height - top, sx, sy, sx + part, sy + part, null);
         g.dispose();

@@ -71,7 +71,7 @@ class MapServer {
 
     void versions(Consumer<Versions> callback) {
         get(url("version.json"), body -> {
-            JsonObject o = gson.fromJson(text(body), JsonObject.class);
+            var o = gson.fromJson(text(body), JsonObject.class);
             return new Versions(safeVersion(o, "map"), safeVersion(o, "data"));
         }, callback, Versions.NONE, MAX_BODY_BYTES);
     }
@@ -91,7 +91,7 @@ class MapServer {
      */
     void changes(String version, String have, Consumer<Changes> callback) {
         get(isSafeVersion(version) ? url("tiles", version, "changed.json") : null, body -> {
-            JsonObject o = gson.fromJson(text(body), JsonObject.class);
+            var o = gson.fromJson(text(body), JsonObject.class);
             var since = o != null && o.get("since") instanceof JsonObject ? o.getAsJsonObject("since") : null;
             if (since != null && have != null && since.get(have) instanceof JsonObject) {
                 return new Changes(have, paths(since.getAsJsonObject(have), "changed"),

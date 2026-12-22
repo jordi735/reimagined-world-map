@@ -7,7 +7,6 @@ import static net.runelite.client.ui.ColorScheme.*;
 
 import java.awt.*;
 import java.awt.event.*;
-import java.awt.geom.*;
 import java.util.*;
 import java.util.List;
 import java.util.function.*;
@@ -145,7 +144,7 @@ class MapPanel extends PluginPanel {
         for (var tour : saved) {
             boolean runs = tour.name.equals(running);
             var what = plural(tour.stops.size(), "stop");
-            toursHolder.add(entry(tour.name, runs ? "Running, " + what : what, runs ? new Color(120, 220, 140) : null,
+            toursHolder.add(entry(tour.name, runs ? "Running, " + what : what, runs ? new Color(0x78dc8c) : null,
                 t("t20"), () -> edit(tour)));
         }
         refresh(toursHolder);
@@ -163,10 +162,9 @@ class MapPanel extends PluginPanel {
         if (row.point == null) {
             return t("mpNoShare");
         }
-        Object[] known = placeNames.get(row.id);
+        var known = placeNames.get(row.id);
         // A name not found (the labels still loading) is asked again.
-        if (known == null || known[1] == null || ((WorldPoint) known[0]).getPlane() != row.point.getPlane()
-            || ((WorldPoint) known[0]).distanceTo2D(row.point) > 8) {
+        if (known == null || known[1] == null || ((WorldPoint) known[0]).distanceTo(row.point) > 8) {
             known = new Object[]{row.point, placeName.apply(row.point)};
             placeNames.put(row.id, known);
         }
@@ -180,9 +178,9 @@ class MapPanel extends PluginPanel {
 
     /** What a painter paints as on the map ({@link MapView.Clicks}), with its clicks and tooltips; as tall as it painted. */
     static class Painted extends JComponent {
-        final List<MapView.Control> areas = new ArrayList<>();
         final ToIntBiFunction<Graphics2D, MapView.Clicks> painter;
         java.awt.Point mouse;
+        final MapView.Clicks areas = new MapView.Clicks(shape -> mouse != null && shape.contains(mouse));
 
         Painted(int width, ToIntBiFunction<Graphics2D, MapView.Clicks> painter) {
             this.painter = painter;
@@ -201,7 +199,7 @@ class MapPanel extends PluginPanel {
 
                 public void mouseReleased(MouseEvent e) {
                     if (SwingUtilities.isLeftMouseButton(e)) {
-                        var at = area(e.getPoint());
+                        var at = areas.at(e.getPoint());
                         if (at != null) {
                             at.action.run();
                         }
@@ -215,18 +213,10 @@ class MapPanel extends PluginPanel {
 
         protected void paintComponent(Graphics graphics) {
             var g = (Graphics2D) graphics;
-            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            PoiIcons.antialias(g);
+            PoiIcons.smoothText(g);
             areas.clear();
-            int height = painter.applyAsInt(g, new MapView.Clicks() {
-                public void add(RoundRectangle2D shape, Runnable action, String tooltip) {
-                    areas.add(new MapView.Control(shape, action, tooltip));
-                }
-
-                public boolean hovered(RoundRectangle2D shape) {
-                    return mouse != null && shape.contains(mouse);
-                }
-            });
+            int height = painter.applyAsInt(g, areas);
             if (height != getPreferredSize().height) {
                 setPreferredSize(new Dimension(getPreferredSize().width, height));
                 revalidate();
@@ -234,12 +224,8 @@ class MapPanel extends PluginPanel {
         }
 
         public String getToolTipText(MouseEvent e) {
-            var at = area(e.getPoint());
+            var at = areas.at(e.getPoint());
             return at == null ? null : at.tooltip;
-        }
-
-        MapView.Control area(java.awt.Point p) {
-            return areas.stream().filter(c -> c.shape.contains(p)).findFirst().orElse(null);
         }
     }
 

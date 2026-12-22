@@ -8,7 +8,7 @@ import lombok.*;
  * over blocks made elsewhere ({@link NodeTable#reached}): {@code bits[b]} holds block {@code b}'s 4,096 nodes.
  */
 @AllArgsConstructor
-final class NodeSet {
+class NodeSet {
     final IntMap blocks;
     long[][] bits;
     int count;

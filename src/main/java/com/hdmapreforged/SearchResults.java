@@ -5,7 +5,6 @@ import static com.hdmapreforged.BaseMap.*;
 import static java.awt.Component.*;
 import static java.util.Locale.*;
 import static java.awt.BorderLayout.*;
-import static java.awt.RenderingHints.*;
 import static java.awt.Font.*;
 import static java.awt.Color.*;
 import static com.hdmapreforged.PoiIcons.*;
@@ -62,11 +61,11 @@ class SearchResults implements MapView.Overlay, MapView.HitLayer {
     static final String SHOPS = "Shops";
     static final String GROUND = "On the ground";
 
-    static final Color DOT = new Color(70, 220, 90), SHOP = new Color(255, 196, 60);
-    static final Color GROUND_COLOR = new Color(120, 200, 255), DOT_EDGE = new Color(0, 50, 10, 230);
-    static final Color LABEL_BACKGROUND = new Color(16, 16, 20, 215);
+    static final Color DOT = new Color(0x46dc5a), SHOP = new Color(0xffc43c);
+    static final Color GROUND_COLOR = new Color(0x78c8ff), DOT_EDGE = new Color(0xe600320a, true);
+    static final Color LABEL_BACKGROUND = new Color(0xd7101014, true);
     static final Font LABEL_FONT = PlayerMarker.FONT;
-    static final Color LINK = ColorScheme.GRAND_EXCHANGE_LIMIT;
+    static final Color LINK = new Color(0x7cd2ff);
 
     final MapView view;
     final Supplier<WorldData> world;
@@ -131,7 +130,7 @@ class SearchResults implements MapView.Overlay, MapView.HitLayer {
     /** Shows the rows whose monster's name holds the words typed, each with the space above it, else that none does. */
     void filterRows() {
         var parts = listed.getComponents();
-        String[] words = filter.getText().toLowerCase(ROOT).trim().split("\\s+");
+        var words = words(filter.getText());
         boolean any = false;
         for (int i = 2; i < parts.length; i += 2) {
             boolean shown = matches((String) ((JComponent) parts[i]).getClientProperty(NAMED), words);
@@ -144,11 +143,11 @@ class SearchResults implements MapView.Overlay, MapView.HitLayer {
         }
     }
 
-    /** Whether {@code name} holds every word typed, in any letters and order: "gi fire" finds "Fire giant". Pure. */
-    static boolean matches(String name, String typed) {
-        return matches(name, typed.toLowerCase(ROOT).trim().split("\\s+"));
+    static String[] words(String typed) {
+        return typed.toLowerCase(ROOT).trim().split("\\s+");
     }
 
+    /** Whether {@code name} holds every word typed, in any letters and order: "gi fire" finds "Fire giant". */
     static boolean matches(String name, String[] words) {
         var lower = name.toLowerCase(ROOT);
         return Arrays.stream(words).allMatch(lower::contains);
@@ -294,10 +293,6 @@ class SearchResults implements MapView.Overlay, MapView.HitLayer {
     void refresh() {
         keepFocus(filter, () -> card.show(this::section));
         view.repaint();
-    }
-
-    void show(Result found) {
-        show(found, null, 0);
     }
 
     /** Shows a result on {@code tab} (null: its first) and, for a monster, on its drop table {@code table}. */
@@ -795,7 +790,7 @@ class SearchResults implements MapView.Overlay, MapView.HitLayer {
         boolean undrawn = undrawn(group);
         row.add(bold(undrawn ? text(where, WHITE, true, width) : link(where, () -> look(group), width)));
         if (undrawn) {
-            row.add(text("Not on the map yet", new Color(255, 190, 120), false, width));
+            row.add(text("Not on the map yet", new Color(0xffbe78), false, width));
         }
         var map = mapOf(group);
         int floor = group.points.isEmpty() ? 0 : group.points.get(0).getPlane();
@@ -891,7 +886,7 @@ class SearchResults implements MapView.Overlay, MapView.HitLayer {
             boolean active = o[0].equals(chosen);
             var label = optionLabel(o[1], active);
             if (tabs) {
-                label.setBorder(BorderFactory.createMatteBorder(0, 0, 2, 0, active ? WHITE : new Color(0, 0, 0, 0)));
+                label.setBorder(BorderFactory.createMatteBorder(0, 0, 2, 0, active ? WHITE : new Color(0x00000000, true)));
             }
             parts.add(active && !tabs ? label : clickable(label, () -> pick.accept(o[0]), !active));
         }
@@ -906,7 +901,7 @@ class SearchResults implements MapView.Overlay, MapView.HitLayer {
         return label;
     }
 
-    static final Color LIT = new Color(255, 255, 255, 18);
+    static final Color LIT = new Color(0x12ffffff, true);
 
     /** A see-through panel that can be lit faintly: a row under the mouse. */
     static class Lit extends JPanel {
@@ -926,7 +921,7 @@ class SearchResults implements MapView.Overlay, MapView.HitLayer {
         protected void paintComponent(Graphics g) {
             if (lit) {
                 var g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(KEY_ANTIALIASING, VALUE_ANTIALIAS_ON);
+                antialias(g2);
                 g2.setColor(LIT);
                 g2.fillRoundRect(0, 0, getWidth(), getHeight(), 8, 8);
                 g2.dispose();
@@ -942,6 +937,7 @@ class SearchResults implements MapView.Overlay, MapView.HitLayer {
 
     /** A component that runs {@code action} when clicked; {@code hover}: a link that turns white under the mouse. */
     static <T extends JComponent> T clickable(T c, Runnable action, boolean hover) {
+        Color normal = c.getForeground();
         c.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         c.addMouseListener(new MouseAdapter() {
             public void mouseClicked(MouseEvent e) {
@@ -958,7 +954,7 @@ class SearchResults implements MapView.Overlay, MapView.HitLayer {
             public void mouseExited(MouseEvent e) {
                 light(c, false);
                 if (hover) {
-                    c.setForeground(LINK);
+                    c.setForeground(normal);
                 }
             }
         });
@@ -1108,7 +1104,7 @@ class SearchResults implements MapView.Overlay, MapView.HitLayer {
     }
 
     /** The second line of a row, the summary: lighter than the names, still easy to read. */
-    static final Color SOFT = new Color(205, 205, 210);
+    static final Color SOFT = new Color(0xcdcdd2);
 
     static JLabel grey(String text, int width) {
         return text(text, SOFT, false, width);
@@ -1182,7 +1178,7 @@ class SearchResults implements MapView.Overlay, MapView.HitLayer {
     static BufferedImage labelSprite(String label, Color color, FontMetrics metrics, double device) {
         int width = metrics.stringWidth(label) + 10, height = metrics.getHeight() + 2;
         return sprite(width + 2, height + 2, device, g -> {
-            g.setRenderingHint(KEY_TEXT_ANTIALIASING, VALUE_TEXT_ANTIALIAS_ON);
+            smoothText(g);
             g.setFont(LABEL_FONT);
             var box = MapView.roundRect(1, 1, width, height, 8);
             g.setColor(LABEL_BACKGROUND);
@@ -1205,7 +1201,7 @@ class SearchResults implements MapView.Overlay, MapView.HitLayer {
         double zoom = projection.zoom(), r = arrowRadius(zoom);
         g.setFont(LABEL_FONT);
         var metrics = g.getFontMetrics();
-        double device = max(1, min(4, abs(g.getTransform().getScaleX())));
+        double device = device(g.getTransform());
         cap(groupBounds, 5000);
         cap(tags, device != tagsDevice ? -1 : 5000);
         tagsDevice = device;
@@ -1241,7 +1237,7 @@ class SearchResults implements MapView.Overlay, MapView.HitLayer {
             cap(centers, 5000);
             var c = centers.computeIfAbsent(group, Group::center);
             double x = projection.screenX(c.getX() + dx + 0.5), y = projection.screenY(c.getY() + dy + 0.5) - r * 3 - 4;
-            BufferedImage tag = tags.computeIfAbsent(group, k -> labelSprite(tag(group), color, metrics, device));
+            var tag = tags.computeIfAbsent(group, k -> labelSprite(tag(group), color, metrics, device));
             double width = tag.getWidth() / device;
             if (x + width / 2.0 < 0 || x - width / 2.0 > projection.width() || y < -20 || y > projection.height() + 20) {
                 continue;
@@ -1254,7 +1250,7 @@ class SearchResults implements MapView.Overlay, MapView.HitLayer {
     /** Text field showing a grey hint while empty and unfocused, and a clear cross on the right while non-empty. */
     @RequiredArgsConstructor
     static class HintField extends JTextField {
-        static final Color HINT = new Color(150, 150, 150);
+        static final Color HINT = new Color(0x969696);
         static final int CROSS = 18;
         final Supplier<String> hint;
         Runnable cleared = () -> {};
@@ -1282,7 +1278,7 @@ class SearchResults implements MapView.Overlay, MapView.HitLayer {
                 return;
             }
             var g2 = (Graphics2D) g.create();
-            g2.setRenderingHint(KEY_TEXT_ANTIALIASING, VALUE_TEXT_ANTIALIAS_ON);
+            smoothText(g2);
             g2.setColor(HINT);
             if (empty) {
                 var m = g2.getFontMetrics();

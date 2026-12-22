@@ -6,7 +6,7 @@ import java.util.*;
  * Search state per node, the best cost and how it was reached, in blocks of 64 × 64 nodes made when first touched: no
  * table growing by copies, and no array large enough to weigh on the garbage collector (a flood touches about 700).
  */
-final class NodeTable {
+class NodeTable {
     /** How the start was reached. A step from the neighbour in direction d is {@code -1 - d}, a jump its edge index. */
     static final int START = -9, SIZE = 64 * 64;
     final IntMap blocks = new IntMap(1 << 11);
@@ -73,7 +73,7 @@ final class NodeTable {
 
     /** The nodes reached. */
     NodeSet reached() {
-        long[][] bits = new long[count][];
+        var bits = new long[count][];
         for (int b = 0; b < count; b++) {
             bits[b] = new long[64];
             for (int i = 0; i < SIZE; i++) {

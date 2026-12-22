@@ -13,7 +13,7 @@ import java.util.zip.*;
  * the game lies, so routes walk through it like anywhere else ({@link CollisionMap#setHouse}); the surface map draws
  * it at {@link #DRAWN_X}, {@link #DRAWN_Y}. Immutable.
  */
-final class HousePlan {
+class HousePlan {
     static final int X = 12800, Y = 12800;
     /** The game's scene, 104 tiles square: the house lies within it. */
     static final int SIZE = 104;
@@ -54,7 +54,7 @@ final class HousePlan {
 
     /** Only floor one can walk to from these nodes stays walkable: grass beyond the walls is not the house. */
     static void keepReachable(byte[][] tiles, List<Integer> from) {
-        boolean[][] reached = new boolean[4][TILES];
+        var reached = new boolean[4][TILES];
         var queue = new ArrayDeque<Integer>();
         for (int node : from) {
             reach(tiles, reached, queue, contains(node) ? (x(node) - X) * SIZE + y(node) - Y : -1, z(node));
@@ -160,7 +160,7 @@ final class HousePlan {
             if (all.length != 4 * TILES || !contains(arrival)) {
                 return null;
             }
-            byte[][] tiles = new byte[4][];
+            var tiles = new byte[4][];
             for (int z = 0; z < 4; z++) {
                 tiles[z] = Arrays.copyOfRange(all, z * TILES, (z + 1) * TILES);
             }
