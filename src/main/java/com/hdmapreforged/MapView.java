@@ -222,6 +222,10 @@ class MapView extends JComponent {
     }
 
     public boolean shows(WorldPoint point) {
+        return shows(map, point);
+    }
+
+    boolean shows(BaseMap map, WorldPoint point) {
         // One's house: on the surface map, at its edge.
         return point != null && maps != null && map != null && (HousePlan.contains(point.getX(), point.getY())
             ? map.id == SURFACE || map.id == FULL : map.id == FULL
@@ -587,9 +591,16 @@ class MapView extends JComponent {
     }
 
     void focus(WorldPoint point) {
+        focus(point, false);
+    }
+
+    void focus(WorldPoint point, boolean quest) {
         var target = mapOf(point);
-        // On no map of its own (an instance): the map of everything draws it.
-        lookAt(target == null && maps != null ? maps.byId(FULL) : target, point);
+        // A quest instance can be inside another map's bounds but outside the regions it draws.
+        if (maps != null && (target == null || quest && target.tiles != FULL && !shows(target, point))) {
+            target = maps.byId(FULL);
+        }
+        lookAt(target, point);
     }
 
     void lookAt(BaseMap other, WorldPoint game) {
@@ -2161,7 +2172,10 @@ class MapView extends JComponent {
         }
         pressedControl = null;
         if (menu.getComponentCount() > 0) {
-            menu.show(this, at.x, at.y);
+            // Keep the 3-pixel click tolerance clear even when Swing shifts the popup up to fit.
+            int offset = e.getXOnScreen() < getGraphicsConfiguration().getBounds().getCenterX()
+                ? 4 : -menu.getPreferredSize().width - 4;
+            menu.show(this, at.x + offset, at.y);
         }
     }
 

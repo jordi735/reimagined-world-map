@@ -877,8 +877,8 @@ public final class RouteFeature implements TourPanel.Actions {
             view.addWidget((g, w, h, bottom, clicks) -> paintDestination(view, g, clicks));
             view.menus.add(this::contribute);
             view.markerMenu = menu -> {
-                marker(menu, view, CLUE_POINT, "Center on clue scroll");
-                marker(menu, view, QUEST_POINT, "Center on quest objective");
+                marker(menu, screen, CLUE_POINT, "Center on clue scroll");
+                marker(menu, screen, QUEST_POINT, "Center on quest objective");
             };
             screen.card.setRouter(this::routeTo);
             view.router = this::routeTo;
@@ -1948,7 +1948,8 @@ public final class RouteFeature implements TourPanel.Actions {
         routeAvoid.clear();
     }
 
-    void marker(JPopupMenu menu, MapView view, String type, String label) {
+    void marker(JPopupMenu menu, MapScreen screen, String type, String label) {
+        var view = screen.view;
         Function<List<WorldMapPoint>, WorldPoint> spot = list -> SpBridge.nearest(list.stream()
             .filter(m -> type.equals(m.getName())).map(WorldMapPoint::getWorldPoint)
             .filter(p -> p != null && (view.maps == null || view.mapOf(p) != null))
@@ -1958,8 +1959,8 @@ public final class RouteFeature implements TourPanel.Actions {
                 // Steps can change between ticks. Logout and plugin stop clear the snapshot immediately.
                 var point = marks.isEmpty() ? null : spot.apply(readMarks());
                 if (point != null) {
-                    view.focus(point);
-                    view.select(null);
+                    view.focus(point, QUEST_POINT.equals(type));
+                    screen.closeCard();
                 }
             });
         }
@@ -2803,7 +2804,7 @@ public final class RouteFeature implements TourPanel.Actions {
                 }
                 to = to >= 0 && worldPoint(to).distanceTo(point) <= 2 ? -1 : to;
                 g.drawImage(icon, left, top, w, h, null);
-                clicks.add(MapView.roundRect(left, top, w, h, 0), () -> view.focus(point),
+                clicks.add(MapView.roundRect(left, top, w, h, 0), () -> view.focus(point, QUEST_POINT.equals(mark.getName())),
                     mark.getTooltip() != null ? mark.getTooltip() : mark.getName());
             }
         }
