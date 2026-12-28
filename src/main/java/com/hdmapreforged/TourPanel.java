@@ -81,6 +81,52 @@ class TourPanel {
 
     final String back;
 
+    /** Keep the keyboard in the search field while the arrows move the selection. */
+    static JPanel picker(Actions actions, Runnable close) {
+        var panel = new JPanel(new BorderLayout(0, 6));
+        panel.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
+        var search = new JTextField(22);
+        var list = new JList<String>();
+        list.setCellRenderer(noHtml(new DefaultListCellRenderer()));
+        list.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        list.setFocusable(false);
+        list.setVisibleRowCount(6);
+        var start = new JButton();
+        var saved = actions.tours();
+        Runnable filter = () -> {
+            var query = search.getText().strip().toLowerCase(Locale.ROOT);
+            var names = saved.stream().filter(t -> !t.stops.isEmpty() && t.name.toLowerCase(Locale.ROOT).contains(query))
+                .map(t -> t.name).toArray(String[]::new);
+            list.setListData(names);
+            list.setSelectedIndex(0);
+            list.ensureIndexIsVisible(0);
+            start.setEnabled(names.length > 0);
+            start.setText(names.length > 0 ? "Start route" : query.isEmpty() ? "No routes with stops" : "No matches");
+        };
+        onEdit(search, filter);
+        filter.run();
+        for (int step : new int[]{-1, 1}) {
+            bind(search, step < 0 ? KeyEvent.VK_UP : KeyEvent.VK_DOWN, "move" + step, () -> {
+                list.setSelectedIndex(list.getSelectedIndex() + step);
+                list.ensureIndexIsVisible(list.getSelectedIndex());
+            }, () -> list.getSelectedIndex() + step >= 0);
+        }
+        start.addActionListener(e -> {
+            var name = list.getSelectedValue();
+            close.run();
+            // The editor may have changed the route while the picker was open.
+            actions.tours().stream().filter(t -> t.name.equals(name) && !t.stops.isEmpty()).findFirst()
+                .ifPresent(actions::runTour);
+        });
+        search.addActionListener(e -> start.doClick(0));
+        bind(search, KeyEvent.VK_ESCAPE, "close", close, () -> true);
+        start.setFocusable(false);
+        panel.add(search, NORTH);
+        panel.add(new JScrollPane(list), CENTER);
+        panel.add(start, SOUTH);
+        return panel;
+    }
+
     void toggle() {
         if (open) {
             close();
