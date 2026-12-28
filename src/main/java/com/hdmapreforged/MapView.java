@@ -218,9 +218,7 @@ class MapView extends JComponent {
         return x >= -radius && y >= -radius && x <= width() + radius && y <= height() + radius;
     }
 
-    public boolean shows(WorldPoint point) {
-        return shows(map, point);
-    }
+    public boolean shows(WorldPoint point) { return shows(map, point); }
 
     boolean shows(BaseMap map, WorldPoint point) {
         // One's house: on the surface map, at its edge.
@@ -581,9 +579,7 @@ class MapView extends JComponent {
         select(poi);
     }
 
-    void focus(WorldPoint point) {
-        focus(point, false);
-    }
+    void focus(WorldPoint point) { focus(point, false); }
 
     void focus(WorldPoint point, boolean quest) {
         var target = mapOf(point);
@@ -1782,12 +1778,14 @@ class MapView extends JComponent {
         var at = shown(poi.drawn());
         var anchor = fromLayers(layer -> layer.labelAnchor(poi, this));
         double x = anchor != null ? anchor.getX() : screenX(at);
-        double y = anchor != null ? anchor.getY() : screenY(at) + iconSize(zoom) * 0.62 + 4;
+        double offset = iconSize(zoom) * 0.62;
+        double y = anchor != null ? anchor.getY() : screenY(at) + offset + 4;
         g.setFont(LABEL_FONT);
         var metrics = g.getFontMetrics();
         int width = metrics.stringWidth(poi.name);
-        var back = upright(g, x, y - iconSize(zoom) * 0.62 - 4);
-        double left = back != null ? x - width / 2.0 - 5 : max(2, min(width() - width - 12, x - width / 2.0 - 5));
+        var back = upright(g, x, y - offset - 4);
+        double centered = x - width / 2.0 - 5;
+        double left = back != null ? centered : max(2, min(width() - width - 12, centered));
         var box = roundRect(left, y, width + 10, metrics.getHeight() + 4, 8);
         g.setColor(LABEL_BACKGROUND);
         g.fill(box);
@@ -1825,14 +1823,14 @@ class MapView extends JComponent {
 
     void paintControls(Graphics2D g) {
         controls.clear();
-        int w = width();
+        int w = width(), h = height();
         g.setFont(CONTROL_FONT);
         var metrics = g.getFontMetrics();
         int backOffset = button(g, MARGIN, MARGIN, (map == null ? "Map" : map.name) + "  ▾", 28, 0,
             () -> chrome.accept(new Point(MARGIN, MARGIN + CONTROL + 4)), "Choose a map") + 6;
         paintBack(g, backOffset);
         var window = windowControls;
-        int right = w - MARGIN - CONTROL, bottom = height() - MARGIN - 18 - CONTROL;
+        int right = w - MARGIN - CONTROL, bottom = h - MARGIN - 18 - CONTROL;
         if (window != null) {
             icon(g, right, MARGIN, "CLOSE", WHITE, window::close, "Close (Esc)");
             icon(g, right - CONTROL - 4, MARGIN, window.maximised ? "RESTORE" : "MAXIMISE", WHITE,
@@ -1865,7 +1863,6 @@ class MapView extends JComponent {
             button(g, MARGIN + 2 * CONTROL + 12 + width, bottom, "To floor 0", 24, 0, () -> choosePlane(0), t("mvGround"));
         }
         // Earlier controls win when a widget overlaps them.
-        int h = height();
         for (var widget : widgets) {
             widget.paint(g, w, h, widgetBottom(h), controls);
         }

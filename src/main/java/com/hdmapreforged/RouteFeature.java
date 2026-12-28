@@ -1929,12 +1929,12 @@ public final class RouteFeature implements TourPanel.Actions {
     void marker(JPopupMenu menu, MapScreen screen, String type, String label) {
         var view = screen.view;
         Predicate<WorldMapPoint> matches = m -> type.equals(m.getName())
-            && m.getWorldPoint() != null && (view.maps == null || view.mapOf(m.getWorldPoint()) != null);
+            && (view.maps == null ? m.getWorldPoint() != null : view.mapOf(m.getWorldPoint()) != null);
         if (marks.stream().anyMatch(matches)) {
             item(menu, label, () -> {
                 // Steps can change between ticks. Logout and plugin stop clear the snapshot immediately.
                 var point = marks.isEmpty() ? null : SpBridge.nearest(readMarks().stream()
-                    .filter(matches).map(WorldMapPoint::getWorldPoint).collect(toList()), view.near());
+                    .filter(matches).map(m -> m.getWorldPoint()).collect(toList()), view.near());
                 if (point != null) {
                     view.focus(point, QUEST_POINT.equals(type));
                     screen.closeCard();
