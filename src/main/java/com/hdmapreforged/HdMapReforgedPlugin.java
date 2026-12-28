@@ -49,47 +49,24 @@ import okhttp3.*;
 public class HdMapReforgedPlugin extends Plugin {
     /** Unlocks are read at most this often while things change; quest states this often at all. */
     static final int UNLOCK_TICKS = 5, QUEST_TICKS = 100;
-
-    @Inject
-    Client client;
-
-    @Inject
-    ClientThread clientThread;
-
-    @Inject
-    ClientToolbar clientToolbar;
-
-    @Inject
-    OkHttpClient httpClient;
+    @Inject Client client;
+    @Inject ClientThread clientThread;
+    @Inject ClientToolbar clientToolbar;
+    @Inject OkHttpClient httpClient;
 
     @Inject
     @Named("developerMode")
     boolean developerMode;
-
-    @Inject
-    Gson gson;
-
-    @Inject
-    ItemManager itemManager;
-
-    @Inject
-    SpriteManager spriteManager;
-
-    @Inject
-    MapConfig config;
-
-    @Inject
-    KeyManager keyManager;
-
-    @Inject
-    ConfigManager configManager;
-
-    @Inject
-    PartyMap party;
+    @Inject Gson gson;
+    @Inject ItemManager itemManager;
+    @Inject SpriteManager spriteManager;
+    @Inject MapConfig config;
+    @Inject KeyManager keyManager;
+    @Inject ConfigManager configManager;
+    @Inject PartyMap party;
 
     /** A fresh one each start: nothing of a run before carries over. */
-    @Inject
-    Provider<RouteFeature> routes;
+    @Inject Provider<RouteFeature> routes;
     RouteFeature route;
 
     ExecutorService io;
@@ -120,18 +97,28 @@ public class HdMapReforgedPlugin extends Plugin {
     volatile MapScreen screen, fullScreen;
     volatile BigWindow fullMap;
     IconLayer[] gameIcons = new IconLayer[0];
-    final HotkeyListener mapKey = new HotkeyListener(() -> config.openMapKey()) {
-        public void keyPressed(KeyEvent e) {
-            // A key that types goes to the chat, an input box or an interface taking keys, not to the map.
-            if (!config.openMapKey().matches(e) || !typingInGame(e)) {
-                super.keyPressed(e);
-            }
+    final HotkeyListener mapKey = hotkey(() -> config.openMapKey(), this::toggleFullMap);
+    final HotkeyListener tourKey = hotkey(() -> config.tourKey(), () -> invokeLater(() -> {
+        if (fullMap != null && !config.tourKey().equals(config.openMapKey())) {
+            fullMap.chooseTour(route);
         }
+    }));
 
-        public void hotkeyPressed() {
-            toggleFullMap();
-        }
-    };
+    HotkeyListener hotkey(Supplier<Keybind> key, Runnable action) {
+        return new HotkeyListener(key) {
+            public void keyPressed(KeyEvent e) {
+                // Leave typing to chat and game interfaces.
+                if (!typingInGame(e)) {
+                    super.keyPressed(e);
+                }
+            }
+
+            public void hotkeyPressed() {
+                action.run();
+            }
+        };
+    }
+
     final KeyListener escape = new Escape();
 
     /** Escape closes the map over the game while it is open. */
@@ -215,6 +202,7 @@ public class HdMapReforgedPlugin extends Plugin {
             key -> config.openMapKey().matches(key));
         keyManager.registerKeyListener(escape);
         keyManager.registerKeyListener(mapKey);
+        keyManager.registerKeyListener(tourKey);
         panel = new MapPanel(() -> fullMap.open(), this::togglePopOut, this::showOnMap, party, fullScreen::placeName);
         button = NavigationButton.builder().tooltip("Reimagined World Map").icon(PoiIcons.badge("NAVIGATION")).priority(6)
             .panel(panel)
@@ -317,6 +305,7 @@ public class HdMapReforgedPlugin extends Plugin {
         }
         keyManager.unregisterKeyListener(escape);
         keyManager.unregisterKeyListener(mapKey);
+        keyManager.unregisterKeyListener(tourKey);
         dataGeneration.incrementAndGet();
         var w = fullMap;
         var s = screen;

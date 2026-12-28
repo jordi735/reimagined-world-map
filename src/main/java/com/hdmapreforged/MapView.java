@@ -1,5 +1,6 @@
 package com.hdmapreforged;
 
+import static com.hdmapreforged.PoiIcons.*;
 import static java.awt.Cursor.*;
 import static com.hdmapreforged.IconLayer.*;
 import static java.lang.System.*;
@@ -55,9 +56,7 @@ class MapView extends JComponent {
             add(new Control(shape, action, tooltip));
         }
 
-        boolean hovered(RoundRectangle2D shape) {
-            return hover.test(shape);
-        }
+        boolean hovered(RoundRectangle2D shape) { return hover.test(shape); }
 
         Control at(Point p) {
             for (var c : this) {
@@ -98,9 +97,7 @@ class MapView extends JComponent {
         return CONTROL * 2 + 4 + metrics.stringWidth("Floor 0") + 24;
     }
 
-    static int widgetBottom(int height) {
-        return height - MARGIN - 18 - CONTROL - 8;
-    }
+    static int widgetBottom(int height) { return height - MARGIN - 18 - CONTROL - 8; }
 
     static final int MARGIN = 12;
 
@@ -208,21 +205,13 @@ class MapView extends JComponent {
     Consumer<WorldPoint> router;
     final List<HitLayer> hitLayers = new ArrayList<>();
 
-    public int width() {
-        return getWidth();
-    }
+    public int width() { return getWidth(); }
 
-    public int height() {
-        return getHeight();
-    }
+    public int height() { return getHeight(); }
 
-    double halfWidth() {
-        return width() / 2.0;
-    }
+    double halfWidth() { return width() / 2.0; }
 
-    double halfHeight() {
-        return height() / 2.0;
-    }
+    double halfHeight() { return height() / 2.0; }
 
     /** A marker extends past its centre, so it remains visible up to its radius beyond the edge. */
     boolean inView(double x, double y, double radius) {
@@ -257,9 +246,7 @@ class MapView extends JComponent {
     /** Whether a game point is ground one stands on (the route data's), to tell which floor a click on the map means. */
     volatile Predicate<WorldPoint> ground;
 
-    public WorldPoint shown(WorldPoint game) {
-        return shownOn(map, game);
-    }
+    public WorldPoint shown(WorldPoint game) { return shownOn(map, game); }
 
     /** Where {@code on} draws a game point. The map of everything has no moves: its tiles show all where it is. */
     static WorldPoint shownOn(BaseMap on, WorldPoint game) {
@@ -422,9 +409,7 @@ class MapView extends JComponent {
         repaint();
     }
 
-    boolean linesShown(PoiType type) {
-        return !linesOff.contains(type);
-    }
+    boolean linesShown(PoiType type) { return !linesOff.contains(type); }
 
     void setLinesShown(PoiType type, boolean shown) {
         var now = EnumSet.copyOf(linesOff);
@@ -461,9 +446,7 @@ class MapView extends JComponent {
         return !iconsOff.contains(member.toggle()) && (member.type != TELEPORT || usable(member.needs));
     }
 
-    boolean kindShown(Poi poi) {
-        return poi.members().stream().anyMatch(this::visibleMember);
-    }
+    boolean kindShown(Poi poi) { return poi.members().stream().anyMatch(this::visibleMember); }
 
     /** Of a stack, the picture of the first whose kind shows; 0 none. */
     int picture(Poi poi) {
@@ -533,9 +516,7 @@ class MapView extends JComponent {
         return filter.shows(poi) || poi.nearby().stream().anyMatch(filter::shows);
     }
 
-    boolean usable(Poi poi) {
-        return usable(poi, config.onlyUsable());
-    }
+    boolean usable(Poi poi) { return usable(poi, config.onlyUsable()); }
 
     boolean usable(Poi poi, boolean onlyUsable) {
         var known = unlocks;
@@ -700,16 +681,11 @@ class MapView extends JComponent {
             }
             g.dispose();
             // The edge: each clear pixel beside a drawn one.
-            int[] px = image.getRGB(0, 0, w, h, null, 0, w), out = px.clone();
-            for (int i = 0; i < px.length; i++) {
-                int x = i % w, y = i / w;
-                if (px[i] >>> 24 == 0 && (x > 0 && px[i - 1] >>> 24 != 0 || x < w - 1 && px[i + 1] >>> 24 != 0
-                    || y > 0 && px[i - w] >>> 24 != 0 || y < h - 1 && px[i + w] >>> 24 != 0)) {
-                    out[i] = 0xff000001;
-                }
-            }
-            image.setRGB(0, 0, w, h, out, 0, w);
-            return image;
+            return raster(w, h, (x, y) -> {
+                int pixel = image.getRGB(x, y);
+                return pixel >>> 24 == 0 && (PoiIcons.drawn(image, x - 1, y) || PoiIcons.drawn(image, x + 1, y)
+                    || PoiIcons.drawn(image, x, y - 1) || PoiIcons.drawn(image, x, y + 1)) ? 0xff000001 : pixel;
+            });
         }
     }
 
@@ -749,9 +725,7 @@ class MapView extends JComponent {
     static final double PLAYER_ZOOM = 3;
 
     /** On the player, as set ("Default zoom": each step one press of +). */
-    double playerZoom() {
-        return clampZoom(PLAYER_ZOOM + config.defaultZoom() - 6);
-    }
+    double playerZoom() { return clampZoom(PLAYER_ZOOM + config.defaultZoom() - 6); }
 
     void centerOnPlayer() {
         back.clear();
@@ -871,21 +845,13 @@ class MapView extends JComponent {
         }
     }
 
-    double screenX(WorldPoint tile) {
-        return screenX(tile.getX() + 0.5);
-    }
+    double screenX(WorldPoint tile) { return screenX(tile.getX() + 0.5); }
 
-    double screenY(WorldPoint tile) {
-        return screenY(tile.getY() + 0.5);
-    }
+    double screenY(WorldPoint tile) { return screenY(tile.getY() + 0.5); }
 
-    public double screenX(double worldX) {
-        return halfWidth() + (worldX - centerX) * scale();
-    }
+    public double screenX(double worldX) { return halfWidth() + (worldX - centerX) * scale(); }
 
-    public double screenY(double worldY) {
-        return halfHeight() - (worldY - centerY) * scale();
-    }
+    public double screenY(double worldY) { return halfHeight() - (worldY - centerY) * scale(); }
 
     Point2D.Double toWorld(Point p) {
         p = unturn(p);
@@ -940,9 +906,7 @@ class MapView extends JComponent {
         return sized() ? max(MIN_ZOOM, min(1, fit(map, width(), height()))) : MIN_ZOOM;
     }
 
-    boolean sized() {
-        return map != null && width() > 0 && height() > 0;
-    }
+    boolean sized() { return map != null && width() > 0 && height() > 0; }
 
     /** Log2 of the scale at which a map's bounds just fit {@code width} by {@code height}. */
     static double fit(BaseMap map, double width, double height) {
@@ -1063,9 +1027,9 @@ class MapView extends JComponent {
             } else {
                 paintTiles(g);
             }
-            PoiIcons.antialias(g);
+            antialias(g);
             g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
-            PoiIcons.smoothText(g);
+            smoothText(g);
             if (config.showWilderness()) {
                 paintWilderness(g);
             }
@@ -1142,7 +1106,7 @@ class MapView extends JComponent {
             picture.dispose();
             turnedFor = key;
         }
-        PoiIcons.interpolate(g, turning || moving);
+        interpolate(g, turning || moving);
         g.drawImage(turnedTiles, new AffineTransform(1 / device, 0, 0, 1 / device, -ox, -oy), null);
         if (turnedTiles.contentsLost()) {
             turnedFor = null;
@@ -1162,9 +1126,7 @@ class MapView extends JComponent {
             min(tileIndex(y + h, level), tileIndex(snap(map.maxY + edge - 1, edge) - 1, level))};
     }
 
-    static int snap(int v, int edge) {
-        return floorDiv(v, edge) * edge;
-    }
+    static int snap(int v, int edge) { return floorDiv(v, edge) * edge; }
 
     /** A range's tiles, the farthest from its middle first: queued in this order, the middle loads first. */
     static List<int[]> middleLast(int[] range) {
@@ -1175,10 +1137,7 @@ class MapView extends JComponent {
             }
         }
         double midX = (range[0] + range[1]) / 2.0, midY = (range[2] + range[3]) / 2.0;
-        order.sort(Comparator.comparingDouble((int[] t) -> {
-            double dx = t[0] - midX, dy = t[1] - midY;
-            return -(dx * dx + dy * dy);
-        }));
+        order.sort(Comparator.comparingDouble(t -> -Point2D.distanceSq(t[0], t[1], midX, midY)));
         return order;
     }
 
@@ -1234,7 +1193,7 @@ class MapView extends JComponent {
         // Past the most detailed tiles, crisp squares: smoothing blurred them and cost a copy of each.
         boolean smooth = scale * span <= TILE_SIZE * 1.01;
         // Smooth scaling is costly on large windows and invisible while moving.
-        PoiIcons.interpolate(g, moving || !smooth);
+        interpolate(g, moving || !smooth);
         var order = middleLast(range);
         for (int i = 0; i < order.size(); i++) {
             var t = order.get(i);
@@ -1433,7 +1392,7 @@ class MapView extends JComponent {
         stroke(g, lockedLines, LOCKED_LINK, width, LINK_DASH, shadow);
         stroke(g, usableLines, color, width, selected.type.isRandomDestination() ? LINK_DASH : null, shadow);
         for (var end : ends) {
-            PoiIcons.paintDot(g, end[0], end[1], (end[2] > 0 ? color : LOCKED_LINK).darker());
+            paintDot(g, end[0], end[1], (end[2] > 0 ? color : LOCKED_LINK).darker());
         }
     }
 
@@ -1475,9 +1434,7 @@ class MapView extends JComponent {
             key -> new BasicStroke(width, CAP_BUTT, JOIN_ROUND, 10f, dash, 0f));
     }
 
-    boolean onThisMap(BaseMap other) {
-        return other != null && (map.id == FULL || other == map);
-    }
+    boolean onThisMap(BaseMap other) { return other != null && (map.id == FULL || other == map); }
 
     void paintIcons(Graphics2D g) {
         double size = iconSize(zoom);
@@ -1523,7 +1480,7 @@ class MapView extends JComponent {
                 last.add(poi == grave ? 0 : last.size(), poi);
             } else if (free) {
                 g.setComposite(at.getPlane() == plane ? normal : FADED);
-                PoiIcons.paintCached(g, poi.type, picture(poi), x, y, pixel, 0, locked(poi));
+                paintCached(g, poi.type, picture(poi), x, y, pixel, 0, locked(poi));
                 frame.add(new Drawn(poi, x, y, pixel / 2 + 2));
             }
         }
@@ -1595,7 +1552,7 @@ class MapView extends JComponent {
             double x = screenX(at), y = screenY(at);
             double size = poi != grave ? pixel : iconSize(zoom) * (poi == selected ? 1.25 : 1.1);
             int state = poi == selected ? 1 : poi == grave ? 0 : 2;
-            PoiIcons.paintCached(g, poi.type, picture(poi), x, y, size, state, locked(poi));
+            paintCached(g, poi.type, picture(poi), x, y, size, state, locked(poi));
             drawn.add(new Drawn(poi, x, y, size / 2 + 2));
         }
     }
@@ -1618,9 +1575,7 @@ class MapView extends JComponent {
         return ((long) (int) floor(worldX / cellWorld) << 32) | ((int) floor(worldY / cellWorld) & 0xffffffffL);
     }
 
-    double iconSize(double z) {
-        return config.iconSize() * iconScale(z);
-    }
+    double iconSize(double z) { return config.iconSize() * iconScale(z); }
 
     /** Icon scale at a zoom, smooth so icons never jump: smaller far out, full from zoom 0, growing past the finest tiles. */
     static double iconScale(double z) {
@@ -1807,7 +1762,7 @@ class MapView extends JComponent {
         double nx = screenX(c[4]), ny = screenY(c[5]);
         double pw = boatPicture.getWidth(), ph = boatPicture.getHeight();
         var d = (Graphics2D) g.create();
-        PoiIcons.pixelArt(d);
+        pixelArt(d);
         d.drawImage(boatPicture, new AffineTransform((ex - sx) / pw, (ey - sy) / pw, (sx - nx) / ph, (sy - ny) / ph, nx,
             ny), null);
         d.dispose();
@@ -1923,8 +1878,8 @@ class MapView extends JComponent {
 
     void paintNoMap(Graphics2D g) {
         controls.clear();
-        PoiIcons.antialias(g);
-        PoiIcons.smoothText(g);
+        antialias(g);
+        smoothText(g);
         if (mapUnavailable) {
             int cy = height() / 2;
             notice(g, t("mvNoMap"), cy - 14);
@@ -1988,7 +1943,7 @@ class MapView extends JComponent {
         double cy = control(g, x, MARGIN, metrics.stringWidth(to.name) + 40, this::goBack, t("mvBack", to.name))
             .shape.getCenterY();
         g.setColor(WHITE);
-        PoiIcons.glyph(g, "BACK", x + 15, cy);
+        glyph(g, "BACK", x + 15, cy);
         text(g, to.name, x + 27, middle(cy, metrics));
     }
 
@@ -2048,7 +2003,7 @@ class MapView extends JComponent {
     void icon(Graphics2D g, int x, int y, String glyph, Color color, Runnable action, String tip) {
         var shape = control(g, x, y, CONTROL, action, tip).shape;
         g.setColor(color);
-        PoiIcons.glyph(g, glyph, shape.getCenterX(), shape.getCenterY());
+        glyph(g, glyph, shape.getCenterX(), shape.getCenterY());
     }
 
     /** Repaints only when what is highlighted changes: a full repaint per mouse move is expensive. */

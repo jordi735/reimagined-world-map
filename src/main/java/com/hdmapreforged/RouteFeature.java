@@ -89,25 +89,17 @@ public final class RouteFeature implements TourPanel.Actions {
 
     static final Color CANNOT = new Color(0xff7070), SHADOW = new Color(0x82000000, true);
 
-    Color walk() {
-        return opaque(config.routeColor(), WALK);
-    }
+    Color walk() { return opaque(config.routeColor(), WALK); }
 
-    Color jump() {
-        return opaque(config.routeJumpColor(), JUMP);
-    }
+    Color jump() { return opaque(config.routeJumpColor(), JUMP); }
 
     static Color opaque(Color c, Color fallback) {
         return c == null ? fallback : new Color(c.getRGB());
     }
 
-    static WorldPoint worldPoint(int node) {
-        return new WorldPoint(x(node), y(node), z(node));
-    }
+    static WorldPoint worldPoint(int node) { return new WorldPoint(x(node), y(node), z(node)); }
 
-    static int pack(WorldPoint p) {
-        return Tiles.pack(p.getX(), p.getY(), p.getPlane());
-    }
+    static int pack(WorldPoint p) { return Tiles.pack(p.getX(), p.getY(), p.getPlane()); }
 
     static Color alpha(Color c, float alpha) {
         return new Color(c.getRed(), c.getGreen(), c.getBlue(), max(0, min(255, round(alpha))));
@@ -225,27 +217,17 @@ public final class RouteFeature implements TourPanel.Actions {
     /** Whether the current route was asked for by another plugin. */
     volatile boolean fromPlugin;
 
-    boolean spPlanner() {
-        return config.routePlanner() == RoutePlanner.SHORTEST_PATH;
-    }
+    boolean spPlanner() { return config.routePlanner() == RoutePlanner.SHORTEST_PATH; }
 
     /** Path style Lines, or Lines with arrows: the walks are drawn as lines through the tiles. */
-    boolean lines() {
-        return config.routeStyle() != RouteStyle.TILES;
-    }
+    boolean lines() { return config.routeStyle() != RouteStyle.TILES; }
 
-    boolean arrows() {
-        return config.routeStyle() == RouteStyle.ARROWS;
-    }
+    boolean arrows() { return config.routeStyle() == RouteStyle.ARROWS; }
 
-    boolean shortestPathOn() {
-        return shortestPathName() != null;
-    }
+    boolean shortestPathOn() { return shortestPathName() != null; }
 
     /** The plugin on that answers Shortest Path's messages (Shortest Path, or GPS), or null. */
-    String shortestPathName() {
-        return pluginOn(PLUGIN_NAMES);
-    }
+    String shortestPathName() { return pluginOn(PLUGIN_NAMES); }
 
     /** The first of these plugins that is on, or null. */
     String pluginOn(List<String> names) {
@@ -1092,6 +1074,7 @@ public final class RouteFeature implements TourPanel.Actions {
         if (player == null || client.getGameState() != GameState.LOGGED_IN) {
             return;
         }
+        boarded = client.getVarbitValue(SAILING_BOARDED_BOAT) == 1;
         var view = player.getWorldView();
         var top = client.getTopLevelWorldView();
         boolean instance = top != null && top.isInstance();
@@ -1164,6 +1147,9 @@ public final class RouteFeature implements TourPanel.Actions {
     /** In an instance copying a place on the map (InstanceCopies): routes and the overlays as on the map. */
     volatile boolean inCopy;
 
+    /** Chart Plotter accepts a destination only while aboard. */
+    volatile boolean boarded;
+
     /** Whether the player was in a house at the last tick. */
     boolean wasInside;
 
@@ -1223,9 +1209,7 @@ public final class RouteFeature implements TourPanel.Actions {
         return dots;
     }
 
-    static double dotRadius(MapView p) {
-        return max(1.5, p.scale() * 0.35);
-    }
+    static double dotRadius(MapView p) { return max(1.5, p.scale() * 0.35); }
 
     static void eachWalked(Route route, IntConsumer tile) {
         route.steps.stream().filter(step -> !step.isJump()).flatMapToInt(step -> IntStream.of(tilesOf(step)))
@@ -1273,9 +1257,7 @@ public final class RouteFeature implements TourPanel.Actions {
         return aheadWalked;
     }
 
-    static long jumps(Route route) {
-        return route.steps.stream().filter(Step::isJump).count();
-    }
+    static long jumps(Route route) { return route.steps.stream().filter(Step::isJump).count(); }
 
     void updateAhead(RouteController c, int player) {
         Route route = effective(c), now = route == null ? null : route.ahead(player), before = ahead;
@@ -1567,7 +1549,7 @@ public final class RouteFeature implements TourPanel.Actions {
             marks = List.of();
             start = -2;
             state = PlayerState.UNKNOWN;
-            atBank = changedAtBank = depositBox = bankShut = closedBank = wasInside = inCopy = false;
+            atBank = changedAtBank = depositBox = bankShut = closedBank = wasInside = inCopy = boarded = false;
             lastCarried = bankItems = pouchRunes = Map.of();
             pouchNamed = Map.of();
             planted.load(null);
@@ -1575,9 +1557,7 @@ public final class RouteFeature implements TourPanel.Actions {
         }
     }
 
-    String get(String key) {
-        return configManager.getConfiguration(GROUP, key);
-    }
+    String get(String key) { return configManager.getConfiguration(GROUP, key); }
 
     void set(String key, Object value) {
         configManager.setConfiguration(GROUP, key, value);
@@ -1981,6 +1961,15 @@ public final class RouteFeature implements TourPanel.Actions {
             .setToolTipText(t("addStopTip", editingName()));
         item(popup, "Custom routes...", () -> forScreens(MapScreen::openTours)).setToolTipText(t("toursTip"));
         item(popup, "Your house...", yourHouse::openHouse).setToolTipText(t("houseTip"));
+        if (pluginOn(List.of("Chart Plotter")) != null) {
+            popup.addSeparator();
+            item(popup, "Chart Plotter: Set destination", () -> clientThread.invokeLater(() ->
+                eventBus.post(new PluginMessage("chartplotter", "chart", Map.of("x", point.getX(), "y", point.getY())))))
+                .setEnabled(boarded && HdMapPartyLocation.plausible(point) && point.getPlane() == 0
+                    && point.getY() < MapView.UNDERGROUND_Y);
+            item(popup, "Chart Plotter: Clear trip", () -> clientThread.invokeLater(() ->
+                eventBus.post(new PluginMessage("chartplotter", "clear"))));
+        }
     }
 
     /** Max tiles of a walkable area to count as one dungeon to fit the map to. */
@@ -2042,9 +2031,7 @@ public final class RouteFeature implements TourPanel.Actions {
         redoTours();
     }
 
-    public List<Tour> tours() {
-        return decode(get(TOURS_KEY));
-    }
+    public List<Tour> tours() { return decode(get(TOURS_KEY)); }
 
     void saveTours(List<Tour> tours, String editing) {
         set(TOURS_KEY, encode(tours));
@@ -3684,7 +3671,6 @@ public final class RouteFeature implements TourPanel.Actions {
             double sin = sin(orientation * PI / 1024), cos = cos(orientation * PI / 1024);
             for (int f = 0; f < model.getFaceCount(); f++) {
                 int alpha = see == null ? 255 : 255 - (see[f] & 0xff);
-                int[] corners = {a[f], b[f], c[f]};
                 double height = -(vy[a[f]] + vy[b[f]] + vy[c[f]]) / 3;
                 // Masts, sails and rigging (higher than the railings) left out: from above they covered the hull.
                 if (last[f] == -2 || alpha == 0 || colors[f] == 0 || height > 120) {
@@ -3701,7 +3687,7 @@ public final class RouteFeature implements TourPanel.Actions {
                 }
                 var face = new double[8];
                 for (int k = 0; k < 3; k++) {
-                    int v = corners[k];
+                    int v = k == 0 ? a[f] : k == 1 ? b[f] : c[f];
                     // The game turns a model so: x' = z sin + x cos, z' = z cos - x sin; its y grows downwards.
                     face[2 * k] = at.getX() + vz[v] * sin + vx[v] * cos;
                     face[2 * k + 1] = north - (at.getY() + vz[v] * cos - vx[v] * sin);
@@ -3712,13 +3698,16 @@ public final class RouteFeature implements TourPanel.Actions {
             }
         }
 
-        /** The mean of three colours. */
-        int mean(int a, int b, int c) {
-            int out = 0;
-            for (int shift = 16; shift >= 0; shift -= 8) {
-                out = out << 8 | ((a >> shift & 0xff) + (b >> shift & 0xff) + (c >> shift & 0xff)) / 3;
+        /** Mean RGB of a face's three corners or a texture's pixels. */
+        int mean(int... pixels) {
+            long r = 0, g = 0, b = 0;
+            for (int p : pixels) {
+                r += p >> 16 & 0xff;
+                g += p >> 8 & 0xff;
+                b += p & 0xff;
             }
-            return out;
+            int n = pixels.length;
+            return (int) (r / n) << 16 | (int) (g / n) << 8 | (int) (b / n);
         }
 
         /** Each texture's mean colour, by its id. */
@@ -3728,17 +3717,7 @@ public final class RouteFeature implements TourPanel.Actions {
             return textureColors.computeIfAbsent(id, k -> {
                 var all = textures.getTextures();
                 var pixels = k < all.length && all[k] != null && all[k].isLoaded() ? all[k].getPixels() : null;
-                if (pixels == null || pixels.length == 0) {
-                    return 0x808080;
-                }
-                long r = 0, g = 0, b = 0;
-                for (int p : pixels) {
-                    r += p >> 16 & 0xff;
-                    g += p >> 8 & 0xff;
-                    b += p & 0xff;
-                }
-                int n = pixels.length;
-                return (int) (r / n) << 16 | (int) (g / n) << 8 | (int) (b / n);
+                return pixels == null || pixels.length == 0 ? 0x808080 : mean(pixels);
             });
         }
 
@@ -4071,9 +4050,7 @@ public final class RouteFeature implements TourPanel.Actions {
             return missing.isEmpty() ? "Can't yet." : "Can't yet: " + String.join(", ", missing);
         }
 
-        static boolean lacks(Step step) {
-            return step.said.lack != null;
-        }
+        static boolean lacks(Step step) { return step.said.lack != null; }
 
         /** The first step the player cannot take yet (drawn red from there on), or -1. */
         static int blockedFrom(Route route) {
@@ -4112,9 +4089,7 @@ public final class RouteFeature implements TourPanel.Actions {
         }
 
         /** Whether a detail is only the caution that it may need something unknown. */
-        static boolean unsure(String detail) {
-            return Pathfinder.UNKNOWN_NEEDS.equals(detail);
-        }
+        static boolean unsure(String detail) { return Pathfinder.UNKNOWN_NEEDS.equals(detail); }
 
         static String duration(Route route) {
             int ticks = (route.time() + 1) / 2;

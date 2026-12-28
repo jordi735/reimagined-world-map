@@ -96,12 +96,13 @@ class SpBridge {
         return new PluginMessage(NAMESPACE, CLEAR);
     }
 
-    /** A WorldPoint, a packed point, or a collection of either; empty when none or unreadable. */
+    /** One or more WorldPoints or packed points. Shortest Clue wraps each point with its item requirements. */
     static List<WorldPoint> targets(PluginMessage message) {
         var data = message.getData();
         Object target = data == null ? null : data.get(TARGET);
         return (target instanceof Collection<?> ? ((Collection<?>) target).stream() : Stream.of(target))
-            .map(SpBridge::point).filter(Objects::nonNull).limit(MAX_POINTS).collect(Collectors.toList());
+            .map(t -> point(t instanceof Map<?, ?> ? ((Map<?, ?>) t).get("point") : t))
+            .filter(Objects::nonNull).limit(MAX_POINTS).collect(Collectors.toList());
     }
 
     /** A WorldPoint, or packed as x | y << 15 | plane << 30 (-1 none); null outside the game world. */

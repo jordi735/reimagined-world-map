@@ -38,6 +38,7 @@ class BigWindow {
     final Consumer<String> saveBounds;
     final Predicate<KeyEvent> isMapKey;
     JWindow window;
+    JDialog picker;
     Canvas watchedCanvas;
     Window watchedFrame;
     /** Fractions of the game view, or null for the default. */
@@ -114,9 +115,36 @@ class BigWindow {
         }
     }
 
-    void open() {
+    Canvas visibleCanvas() {
         var canvas = client.getCanvas();
-        if (canvas == null || !canvas.isShowing()) {
+        return canvas != null && canvas.isShowing() ? canvas : null;
+    }
+
+    void chooseTour(TourPanel.Actions routes) {
+        var canvas = visibleCanvas();
+        if (canvas == null) {
+            return;
+        }
+        closePicker();
+        var dialog = new JDialog(getWindowAncestor(canvas), "Start custom route");
+        picker = dialog;
+        dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
+        dialog.setContentPane(TourPanel.picker(routes, dialog::dispose));
+        dialog.pack();
+        dialog.setLocationRelativeTo(canvas);
+        dialog.setVisible(true);
+    }
+
+    void closePicker() {
+        if (picker != null) {
+            picker.dispose();
+            picker = null;
+        }
+    }
+
+    void open() {
+        var canvas = visibleCanvas();
+        if (canvas == null) {
             return;
         }
         if (window == null) {
@@ -363,6 +391,7 @@ class BigWindow {
     }
 
     void dispose() {
+        closePicker();
         close();
         unwatch();
         if (window != null) {

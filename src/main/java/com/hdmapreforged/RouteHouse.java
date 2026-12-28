@@ -28,7 +28,6 @@ import net.runelite.api.*;
 import net.runelite.api.Point;
 import net.runelite.api.coords.*;
 import net.runelite.api.events.*;
-import net.runelite.api.widgets.*;
 import net.runelite.client.eventbus.*;
 import net.runelite.client.events.*;
 import net.runelite.client.ui.*;
