@@ -10,6 +10,10 @@ Click a place and the map plans the way there from where you stand, with the tel
 
 With **Highlight route items** enabled under **Route**, the next teleport is highlighted in supported item submenus and in your house's jewellery box. You choose the destination yourself.
 
+Set **Custom route hotkey** to search your saved routes. Type part of a name, use the arrow keys to select a route and press Enter to start it. Escape closes the search. Only routes with stops appear.
+
+With **Chart Plotter** enabled, right-click a surface tile while aboard and choose **Chart Plotter: Set destination** to replace your trip. Enable at least one charted line, the panel ETA or the stop counter in Chart Plotter. **Chart Plotter: Clear trip** also works ashore. Chart Plotter shows the sailing route and stops on the built-in world map.
+
 ![A route through your house](images/house.png) ![The route on the ground](images/route.png)
 
 Search a monster, shop or item to see every place it is found, nearest first, with drops and stock, and go straight there.
