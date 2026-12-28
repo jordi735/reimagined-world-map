@@ -1,7 +1,6 @@
 package com.hdmapreforged;
 
 import static com.hdmapreforged.PartyMapRules.*;
-import static com.hdmapreforged.FriendsWidget.*;
 import static com.hdmapreforged.MapConfig.*;
 import static com.hdmapreforged.HdMapPartyState.*;
 import static com.hdmapreforged.PoiType.t;
